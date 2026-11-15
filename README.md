@@ -96,10 +96,13 @@ MediaPipeによる手指認識、ArUcoとHomographyによる画面座標変換�
 #### [Re:Cooplay](https://github.com/jphacks/kz_2613) — JPHACKS 2026
 
 [![Hack Day Audience Award](https://img.shields.io/badge/JPHACKS%202026-🏆%20Hack%20Day%20Audience%20Award-gold?style=flat-square)](https://github.com/jphacks/kz_2613)
+[![審査委員特別賞](https://img.shields.io/badge/JPHACKS%202026-🏅%20審査委員特別賞-silver?style=flat-square)](https://github.com/jphacks/kz_2613)
+[![Innovator認定](https://img.shields.io/badge/JPHACKS%202026-💡%20Innovator認定-purple?style=flat-square)](https://github.com/jphacks/kz_2613)
+[![合同会社DMM.com賞](https://img.shields.io/badge/JPHACKS%202026-🏆%20合同会社DMM.com賞-orange?style=flat-square)](https://github.com/jphacks/kz_2613)
 
 **1人用のPCゲームに、複数人の協力プレイを後付けするシステム。** 1つのキャラクターの移動・視点・攻撃などを2〜4人で役割分担し、ゲーム本体を改造せずに共同操作。  
 スマホのブラウザから参加し、ゲームや人数に応じて操作を割り当て。Rust製PCホストで入力を統合し、WebRTC DataChannel・WebSocketとWindows APIを活用。  
-**JPHACKS 2026 金沢会場 Hack Day Audience Awardを受賞**。
+**JPHACKS 2026 Hack Day（金沢会場）でAudience Award、Award Dayで審査委員特別賞・合同会社DMM.com賞を受賞、JPHACKS Innovatorに認定**。
 
 > 🔗 [紹介動画](https://youtu.be/a8uhU2ymsuQ)
 
