@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+import base64
 import random
 import re
 from html import escape, unescape
@@ -37,7 +38,7 @@ from common import (
 )
 
 # ---------------------------------------------------------------------------
-# 掲載内容（事実は各リポジトリと受賞の記録にあるものだけ）
+# 掲載内容（作品の概要・受賞・期間は 9me.dev の作品一覧と同じ文にする）
 # ---------------------------------------------------------------------------
 
 AFFILIATION = "金沢工業大学 情報工学科4年"
@@ -50,7 +51,9 @@ WORKS = [
         "title": "Screact",
         "href": "https://www.kanazawa-it.ac.jp/kitnews/2026/0902_hack.html",
         "prize": ["THE HACK 2026 ", "本戦 ", "大賞"],
-        "summary": ["普通の", "モニターや", "プロジェクターを、", "スマホと", "PCだけで", "指で", "操作できる", "画面に", "する。"],
+        "summary": ["スマートフォンと", "PCだけで、", "普通の", "モニターや", "プロジェクターを", "指で", "操作できるように", "する", "システム。"],
+        "when": "2026年7月 → NOW",
+        "thumb": "screact.jpg",
         "docs": ["README・", "Android / Desktop / ", "通信仕様書"],
         "link_note": "大学の記事",
     },
@@ -58,16 +61,20 @@ WORKS = [
         "id": "recooplay",
         "title": "Re:Cooplay",
         "href": "https://github.com/jphacks/kz_2613",
-        "prize": ["JPHACKS 2026 ", "審査委員特別賞・", "Innovator認定・", "DMM.com賞"],
-        "summary": ["1人用の", "PCゲームを", "改造せず、", "2〜4人で", "1つの", "キャラクターを", "分担して", "操作する。"],
+        "prize": ["JPHACKS 2026 ", "審査委員特別賞・", "合同会社DMM.com賞"],
+        "summary": ["一人用の", "PCゲームを", "改造せず、", "2〜4人で", "一つの", "キャラクターを", "分担操作できる", "システム。"],
+        "when": "2026年10月 → NOW",
+        "thumb": "recooplay.jpg",
         "docs": ["README・", "総合仕様書・", "通信仕様書"],
     },
     {
         "id": "4dx-home",
         "title": "4DX@HOME",
         "href": "https://github.com/jphacks/kz_2504",
-        "prize": ["JPHACKS 2025 ", "審査委員特別賞・", "Innovator認定・", "企業賞3社"],
-        "summary": ["動画を", "AIで", "解析し、", "振動・光・風・水の", "効果を", "付けて", "再生する", "家庭用4Dシステム。"],
+        "prize": ["JPHACKS 2025 ", "審査委員特別賞・", "企業賞3社"],
+        "summary": ["AIで", "映像を", "解析し、", "振動・光・風・水などの", "効果を", "映像に", "合わせて", "再生する", "家庭用4Dシステム。"],
+        "when": "2025年10月 → NOW",
+        "thumb": "4dx-home.jpg",
         "docs": ["README・", "技術仕様書（5種）"],
     },
     {
@@ -75,7 +82,9 @@ WORKS = [
         "title": "omoi",
         "href": "https://github.com/Ruaku1352/omoi",
         "prize": ["Tornado 2026 ", "NTTレゾナント", "テクノロジー賞"],
-        "summary": ["複数の", "写真と", "思い出の", "文章から、", "飾れる", "立体の", "レイヤーアートを", "作る。"],
+        "summary": ["写真と", "文章から", "人物や", "風景を", "切り出し、", "思い出を", "飾れる", "レイヤーアートに", "する", "システム。"],
+        "when": "2026年8月 → 9月",
+        "thumb": "omoi.jpg",
         "docs": ["README・", "システム仕様書・", "ギャラリー"],
     },
     {
@@ -83,7 +92,9 @@ WORKS = [
         "title": "EnCounter",
         "href": "https://github.com/razy6174/EnCounter",
         "prize": ["スマプロハッカソン2026 ", "最優秀賞"],
-        "summary": ["BLEで", "近くの", "「すれ違い」を", "検知し、", "気分と", "興味が", "合う人だけを", "知らせる。"],
+        "summary": ["近くに", "いる人と", "気分・興味が", "合ったときに、", "振動で", "出会いを", "知らせる", "Androidアプリ。"],
+        "when": "2026年2月5日 → 6日",
+        "thumb": "encounter.jpg",
         "docs": ["README・", "バックエンド仕様書・", "フロントエンド仕様書"],
     },
     {
@@ -91,7 +102,9 @@ WORKS = [
         "title": "Sleep Buster",
         "href": "https://github.com/Saisei2004/WILDCARD",
         "prize": ["Hackit 2025 ", "最優秀賞"],
-        "summary": ["寝坊した", "人を、", "友達が", "遠隔操作する", "ロボットで", "起こす", "アラーム。"],
+        "summary": ["アラームで", "起きられない", "人を、", "離れた", "友人が", "ロボットを", "操作して", "起こす", "システム。"],
+        "when": "2025年8月",
+        "thumb": "sleep-buster.jpg",
         "docs": ["README・", "システム仕様書（全15章）"],
     },
 ]
@@ -428,27 +441,36 @@ def heading(tier: Tier, theme: Theme, title: str, icon_kind: str, note: list[str
 
 
 # ---------------------------------------------------------------------------
-# 図 5：ハッカソン作品のカード
+# 図 5：ハッカソン作品の行
 # ---------------------------------------------------------------------------
 
 GAP = 16  # カードの下の空き（行と行の間）
 PAD = 18
 
 
-def card_width(tier: Tier) -> float:
-    return tier.width * CARD_RATIO if tier.columns == 2 else tier.width
+ROW_GUTTER = 32  # 罫線で区切る行の、列の間の空き
+
+# 作品は PC の幅（wide）だけ 2 列、それ以外は 1 列
+WORK_COLUMNS = {"narrow": 1, "mid": 1, "wide": 2}
 
 
-def card_frame(tier: Tier, col: int) -> tuple[float, float]:
+def card_width(tier: Tier, ncol: int | None = None) -> float:
+    ncol = tier.columns if ncol is None else ncol
+    return tier.width * CARD_RATIO if ncol == 2 else tier.width
+
+
+def card_frame(tier: Tier, col: int, ncol: int | None = None, gutter: float = CARD_GUTTER) -> tuple[float, float]:
     """(画像の幅, カードの中身の幅)。2 列のときは列の間の空きの半分ずつを、内側に空ける。"""
-    full = card_width(tier)
-    return full, (full - CARD_GUTTER / 2 if tier.columns == 2 else full)
+    ncol = tier.columns if ncol is None else ncol
+    full = card_width(tier, ncol)
+    return full, (full - gutter / 2 if ncol == 2 else full)
 
 
-def shift(svg: Svg, tier: Tier, col: int) -> None:
+def shift(svg: Svg, tier: Tier, col: int, ncol: int | None = None, gutter: float = CARD_GUTTER) -> None:
     """右の列のカードは、空きの半分だけ右へずらす。"""
-    if tier.columns == 2 and col == 1:
-        svg.body = [f'<g transform="translate({f(CARD_GUTTER / 2)} 0)">'] + svg.body + ["</g>"]
+    ncol = tier.columns if ncol is None else ncol
+    if ncol == 2 and col == 1:
+        svg.body = [f'<g transform="translate({f(gutter / 2)} 0)">'] + svg.body + ["</g>"]
 
 
 def tags(svg: Svg, x0: float, y: float, limit: float, items: list[str]) -> float:
@@ -467,77 +489,84 @@ def tags(svg: Svg, x0: float, y: float, limit: float, items: list[str]) -> float
     return y + th
 
 
+THUMB_W = {"narrow": 72, "mid": 144, "wide": 128}
+
+
 def work_card(tier: Tier, theme: Theme, w: dict, height: float | None = None, col: int = 0) -> tuple[str, float]:
-    full, cw = card_frame(tier, col)
+    """9me.dev の作品一覧の行と同じ組み方：左に小さなサムネイル、右に名前・概要・期間・受賞。行の下に罫線。"""
+    ncol = WORK_COLUMNS[tier.name]
+    full, cw = card_frame(tier, col, ncol, ROW_GUTTER)
     svg = Svg(tier, theme, width=full)
     size = tier.base
     lh = size * 1.6
-    inner = cw - 2 * PAD
+    top = 20
 
-    y = PAD + tier.title
-    svg.text(PAD, y, w["title"], size=tier.title, weight=700)
-    svg.text(cw - PAD, y, w.get("link_note", "GitHub") + " ↗", color=theme.muted, anchor="end")
+    tw = THUMB_W[tier.name]
+    th = tw * 9 / 16
+    img = base64.b64encode((SRC / w["thumb"]).read_bytes()).decode()
+    svg.add(f'<image x="0" y="{top}" width="{tw}" height="{f(th)}" preserveAspectRatio="xMidYMid slice" href="data:image/jpeg;base64,{img}"/>')
+    svg.add(f'<rect x="0.5" y="{top + 0.5}" width="{tw - 1}" height="{f(th - 1)}" fill="none" stroke="{theme.line}"/>')
+
+    x = tw + (12 if tier.name == "narrow" else 18)
+    inner = cw - x
+    y = top + tier.title * 0.82
+    svg.add(f'<text x="{f(x)}" y="{f(y)}" font-size="{f(tier.title)}" font-weight="700">{escape(w["title"])}'
+            f'<tspan dx="6" font-weight="400" fill="{theme.muted}">↗</tspan></text>')
+    y += lh + 2
+
+    for line in wrap(w["summary"], size, inner):
+        svg.text(x, y, line)
+        y += lh
+
+    # 期間（種類はすべて「Hackathon」で見出しと重なるので省く）
+    svg.text(x, y, w["when"], color=theme.muted)
     y += lh + 2
 
     # 受賞
-    trophy(svg, PAD, y - size * 0.86, size)
-    for line in wrap(w["prize"], size, inner - 24, bold=True):
-        svg.text(PAD + 24, y, line, weight=600)
+    trophy(svg, x, y - size * 0.86, size)
+    for line in wrap(w["prize"], size, inner - 24):
+        svg.text(x + 24, y, line)
         y += lh
-    y += 4
 
-    # 概要
-    for line in wrap(w["summary"], size, inner):
-        svg.text(PAD, y, line, color=theme.muted)
+    # 執筆したドキュメント
+    doc_icon(svg, x, y - size * 0.88, size)
+    for line in wrap(w["docs"], size, inner - 24):
+        svg.text(x + 24, y, line, color=theme.muted)
         y += lh
-    y += 6
 
-    # 執筆したドキュメント（いちばん打ち出す所なので帯で目立たせる）
-    lw = 30 + text_w("執筆", size, bold=True) + 12
-    docs = wrap(w["docs"], size, inner - lw - 10, bold=True)
-    band_top = y - size - 8
-    band_h = lh * len(docs) + 12
-    svg.add(f'<rect x="{PAD}" y="{f(band_top)}" width="{f(inner)}" height="{f(band_h)}" fill="{theme.surface}"/>')
-    svg.add(f'<rect x="{PAD}" y="{f(band_top)}" width="3" height="{f(band_h)}" fill="{theme.fg}"/>')
-    doc_icon(svg, PAD + 9, y - size * 0.9, size * 1.05)
-    svg.text(PAD + 30, y, "執筆", weight=700)
-    for k, line in enumerate(docs):
-        svg.text(PAD + lw, y + k * lh, line, weight=600)
-    bottom = band_top + band_h + PAD
-
-    h = max(bottom, (height or 0) - GAP)
-    svg.add(f'<rect x="0.5" y="0.5" width="{f(cw - 1)}" height="{f(h - 1)}" fill="none" stroke="{theme.line}"/>')
-    shift(svg, tier, col)
-    alt = f"{w['title']}：{''.join(w['prize'])}。{''.join(w['summary'])} 執筆：{''.join(w['docs'])}"
-    return svg.render(h + GAP, alt), h + GAP
+    bottom = max(top + th, y - lh + size * 0.45) + 20
+    h = max(bottom, height or 0)
+    svg.hline(h - 1, 0, cw)
+    shift(svg, tier, col, ncol, ROW_GUTTER)
+    alt = f"{w['title']}：{''.join(w['summary'])} {w['when']}・ハッカソン。{''.join(w['prize'])}。執筆：{''.join(w['docs'])}"
+    return svg.render(h, alt), h
 
 
 # ---------------------------------------------------------------------------
-# 図 6：個人開発のカード
+# 図 6：個人開発の行（作品と同じく罫線で区切る。サムネイルはなし）
 # ---------------------------------------------------------------------------
 
 
 def project_card(tier: Tier, theme: Theme, p: dict, height: float | None = None, col: int = 0) -> tuple[str, float]:
-    full, cw = card_frame(tier, col)
+    full, cw = card_frame(tier, col, None, ROW_GUTTER)
     svg = Svg(tier, theme, width=full)
     size = tier.base
     lh = size * 1.6
-    inner = cw - 2 * PAD
-    y = PAD + size + 2
+    y = 18 + size + 2
     lang_w = text_w(p["lang"], size) + 16
-    title_lines = wrap(re.findall(r"[^_\-]+[_\-]?", p["title"]) or [p["title"]], size + 1, inner - lang_w - 8, bold=True)
+    title_lines = wrap(re.findall(r"[^_\-]+[_\-]?", p["title"]) or [p["title"]], size + 1, cw - lang_w - 8, bold=True)
     for k, line in enumerate(title_lines):
-        svg.text(PAD, y + k * lh, line, size=size + 1, weight=700)
-    svg.text(cw - PAD, y, p["lang"], color=theme.muted, anchor="end")
+        svg.text(0, y + k * lh, line, size=size + 1, weight=700)
+    svg.add(f"<text x=\"{f(cw)}\" y=\"{f(y)}\" font-size=\"{f(size)}\" fill=\"{theme.muted}\" text-anchor=\"end\" font-family='{MONO}'>{escape(p['lang'])}</text>")
     y += lh * len(title_lines) + 2
-    for line in wrap(p["summary"], size, inner):
-        svg.text(PAD, y, line, color=theme.muted)
+    for line in wrap(p["summary"], size, cw):
+        svg.text(0, y, line, color=theme.muted)
         y += lh
-    bottom = y - lh + size * 0.4 + PAD
-    h = max(bottom, (height or 0) - GAP)
-    svg.add(f'<rect x="0.5" y="0.5" width="{f(cw - 1)}" height="{f(h - 1)}" fill="none" stroke="{theme.line}"/>')
-    shift(svg, tier, col)
-    return svg.render(h + GAP, f"{p['title']}（{p['lang']}）：{''.join(p['summary'])}"), h + GAP
+    bottom = y - lh + size * 0.45 + 18
+    h = max(bottom, height or 0)
+    svg.hline(h - 1, 0, cw)
+    shift(svg, tier, col, None, ROW_GUTTER)
+    return svg.render(h, f"{p['title']}（{p['lang']}）：{''.join(p['summary'])}"), h
 
 
 # ---------------------------------------------------------------------------
@@ -601,12 +630,13 @@ def build() -> None:
             for th in THEMES:
                 write(name, t, th, fn(t, th, *args)[0])
 
-    def emit_cards(prefix: str, fn, items: list[dict]) -> None:
+    def emit_cards(prefix: str, fn, items: list[dict], cols: dict[str, int] | None = None) -> None:
         """2 列の版では、同じ行の 2 枚の高さをそろえる。"""
         for t in TIERS:
+            n = cols[t.name] if cols else t.columns
             for th in THEMES:
-                for i in range(0, len(items), t.columns):
-                    row = items[i:i + t.columns]
+                for i in range(0, len(items), n):
+                    row = items[i:i + n]
                     hmax = max(fn(t, th, it, None, c)[1] for c, it in enumerate(row))
                     for c, it in enumerate(row):
                         write(f"{prefix}-{it['id']}", t, th, fn(t, th, it, hmax, c)[0])
@@ -618,7 +648,7 @@ def build() -> None:
     emit("hero", hero)
     emit("portfolio", banner)
     emit("head-works", heading, "ハッカソン作品", "trophy", ["すべての作品で", "README・仕様書を", "執筆"])
-    emit_cards("work", work_card, WORKS)
+    emit_cards("work", work_card, WORKS, WORK_COLUMNS)
     emit("head-projects", heading, "個人開発", "box", None)
     emit_cards("project", project_card, PROJECTS)
     emit("head-skills", heading, "技術スタック", "grid", None)
@@ -628,8 +658,10 @@ def build() -> None:
 
     half = {"narrow": "100%", "mid": f"{CARD_RATIO * 100:g}%", "wide": f"{CARD_RATIO * 100:g}%"}
 
-    def card(name: str, href: str) -> str:
-        return f'<a href="{href}">{picture_set(name, alts[name], half)}</a>'
+    def card(name: str, href: str, widths: dict[str, str] = half) -> str:
+        return f'<a href="{href}">{picture_set(name, alts[name], widths)}</a>'
+
+    work_w = {k: ("100%" if n == 1 else half[k]) for k, n in WORK_COLUMNS.items()}
 
     icons = "&nbsp;&nbsp;&nbsp;".join(
         f'<a href="{url}"><picture><source media="(prefers-color-scheme: dark)" srcset="{REL}/icon-{slug}-dark.svg">'
@@ -648,7 +680,7 @@ def build() -> None:
         "",
         f"<p>{picture_set('head-works', alts['head-works'])}</p>",
         "",
-        "<p>" + "".join(card(f"work-{w['id']}", w["href"]) for w in WORKS) + "</p>",
+        "<p>" + "".join(card(f"work-{w['id']}", w["href"], work_w) for w in WORKS) + "</p>",
         "",
         f"<p>{picture_set('head-projects', alts['head-projects'])}</p>",
         "",
