@@ -38,7 +38,7 @@ from common import (
 )
 
 # ---------------------------------------------------------------------------
-# 掲載内容（作品の概要・受賞・期間は 9me.dev の作品一覧と同じ文にする）
+# 掲載内容（作品の概要・受賞は 9me.dev の作品一覧と同じ文にする）
 # ---------------------------------------------------------------------------
 
 AFFILIATION = "金沢工業大学 情報工学科4年"
@@ -52,9 +52,7 @@ WORKS = [
         "href": "https://www.kanazawa-it.ac.jp/kitnews/2026/0902_hack.html",
         "prize": ["THE HACK 2026 ", "本戦 ", "大賞"],
         "summary": ["スマートフォンと", "PCだけで、", "普通の", "モニターや", "プロジェクターを", "指で", "操作できるように", "する", "システム。"],
-        "when": "2026年7月 → NOW",
         "thumb": "screact.jpg",
-        "docs": ["README・", "Android / Desktop / ", "通信仕様書"],
         "link_note": "大学の記事",
     },
     {
@@ -63,9 +61,7 @@ WORKS = [
         "href": "https://github.com/jphacks/kz_2613",
         "prize": ["JPHACKS 2026 ", "審査委員特別賞・", "合同会社DMM.com賞"],
         "summary": ["一人用の", "PCゲームを", "改造せず、", "2〜4人で", "一つの", "キャラクターを", "分担操作できる", "システム。"],
-        "when": "2026年10月 → NOW",
         "thumb": "recooplay.jpg",
-        "docs": ["README・", "総合仕様書・", "通信仕様書"],
     },
     {
         "id": "4dx-home",
@@ -73,9 +69,7 @@ WORKS = [
         "href": "https://github.com/jphacks/kz_2504",
         "prize": ["JPHACKS 2025 ", "審査委員特別賞・", "企業賞3社"],
         "summary": ["AIで", "映像を", "解析し、", "振動・光・風・水などの", "効果を", "映像に", "合わせて", "再生する", "家庭用4Dシステム。"],
-        "when": "2025年10月 → NOW",
         "thumb": "4dx-home.jpg",
-        "docs": ["README・", "技術仕様書（5種）"],
     },
     {
         "id": "omoi",
@@ -83,9 +77,7 @@ WORKS = [
         "href": "https://github.com/Ruaku1352/omoi",
         "prize": ["Tornado 2026 ", "NTTレゾナント", "テクノロジー賞"],
         "summary": ["写真と", "文章から", "人物や", "風景を", "切り出し、", "思い出を", "飾れる", "レイヤーアートに", "する", "システム。"],
-        "when": "2026年8月 → 9月",
         "thumb": "omoi.jpg",
-        "docs": ["README・", "システム仕様書・", "ギャラリー"],
     },
     {
         "id": "encounter",
@@ -93,9 +85,7 @@ WORKS = [
         "href": "https://github.com/razy6174/EnCounter",
         "prize": ["スマプロハッカソン2026 ", "最優秀賞"],
         "summary": ["近くに", "いる人と", "気分・興味が", "合ったときに、", "振動で", "出会いを", "知らせる", "Androidアプリ。"],
-        "when": "2026年2月5日 → 6日",
         "thumb": "encounter.jpg",
-        "docs": ["README・", "バックエンド仕様書・", "フロントエンド仕様書"],
     },
     {
         "id": "sleep-buster",
@@ -103,9 +93,7 @@ WORKS = [
         "href": "https://github.com/Saisei2004/WILDCARD",
         "prize": ["Hackit 2025 ", "最優秀賞"],
         "summary": ["アラームで", "起きられない", "人を、", "離れた", "友人が", "ロボットを", "操作して", "起こす", "システム。"],
-        "when": "2025年8月",
         "thumb": "sleep-buster.jpg",
-        "docs": ["README・", "システム仕様書（全15章）"],
     },
 ]
 
@@ -493,7 +481,7 @@ THUMB_W = {"narrow": 72, "mid": 144, "wide": 128}
 
 
 def work_card(tier: Tier, theme: Theme, w: dict, height: float | None = None, col: int = 0) -> tuple[str, float]:
-    """9me.dev の作品一覧の行と同じ組み方：左に小さなサムネイル、右に名前・概要・期間・受賞。行の下に罫線。"""
+    """9me.dev の作品一覧の行と同じ組み方：左に小さなサムネイル、右に名前・概要・受賞。行の下に罫線。"""
     ncol = WORK_COLUMNS[tier.name]
     full, cw = card_frame(tier, col, ncol, ROW_GUTTER)
     svg = Svg(tier, theme, width=full)
@@ -517,10 +505,7 @@ def work_card(tier: Tier, theme: Theme, w: dict, height: float | None = None, co
     for line in wrap(w["summary"], size, inner):
         svg.text(x, y, line)
         y += lh
-
-    # 期間（種類はすべて「Hackathon」で見出しと重なるので省く）
-    svg.text(x, y, w["when"], color=theme.muted)
-    y += lh + 2
+    y += 2
 
     # 受賞
     trophy(svg, x, y - size * 0.86, size)
@@ -528,17 +513,11 @@ def work_card(tier: Tier, theme: Theme, w: dict, height: float | None = None, co
         svg.text(x + 24, y, line)
         y += lh
 
-    # 執筆したドキュメント
-    doc_icon(svg, x, y - size * 0.88, size)
-    for line in wrap(w["docs"], size, inner - 24):
-        svg.text(x + 24, y, line, color=theme.muted)
-        y += lh
-
     bottom = max(top + th, y - lh + size * 0.45) + 20
     h = max(bottom, height or 0)
     svg.hline(h - 1, 0, cw)
     shift(svg, tier, col, ncol, ROW_GUTTER)
-    alt = f"{w['title']}：{''.join(w['summary'])} {w['when']}・ハッカソン。{''.join(w['prize'])}。執筆：{''.join(w['docs'])}"
+    alt = f"{w['title']}：{''.join(w['summary'])} {''.join(w['prize'])}"
     return svg.render(h, alt), h
 
 
