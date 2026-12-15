@@ -2,8 +2,10 @@
 
     python scripts/readme/build.py
 
-- 見た目は 9me.dev（白黒・細い罫線・正方形グリッドのロゴ・相棒）に合わせる。
+- 見た目の方向性は 9me.dev（白黒・細い罫線・正方形グリッドのロゴ・眼鏡）にそろえる。内容は GitHub の入口として組む。
+- リンク先は各作品の GitHub リポジトリ（非公開の Screact は大学の記事）。
 - すべての図に「ライト・ダーク × 本文欄の幅 3 段階」の 6 枚を用意し、<picture> で 1 枚だけ出す。
+- GitHub の活動の図（stats-*.svg）は stats.py が毎日作る。このスクリプトは消さない。
 - SVG は手で直さず、このスクリプトを直してから書き出す。
 """
 
@@ -12,234 +14,184 @@ from __future__ import annotations
 import base64
 import random
 import re
-from dataclasses import dataclass
-from html import escape
-from pathlib import Path
+from html import escape, unescape
 
-ROOT = Path(__file__).resolve().parents[2]
-SRC = Path(__file__).resolve().parent / "src"
-OUT = ROOT / "assets" / "readme"
-REL = "assets/readme"
-
-SITE = "https://9me.dev"
-
-# ---------------------------------------------------------------------------
-# 版（本文欄の幅で区切る）
-#
-# プロフィール画面の README 欄の幅は、画面の幅（スクロールバー込み）に対して次のとおり（2026-12-15 に Chrome で実測）。
-#   〜767px : 画面幅 − 97     768〜1011px : 画面幅 − 385     1012px〜 : 画面幅 − 449（上限 846）
-# 本文欄 500px 未満を narrow、500〜719px を mid、720px 以上を wide とし、画面の幅に直したのが下の条件。
-# ---------------------------------------------------------------------------
-
-
-@dataclass(frozen=True)
-class Tier:
-    name: str
-    width: int
-    hide_media: str  # この版を使わない画面の幅
-    base: float  # 本文の文字（表示時に 12.5px 以上になる大きさ）
-    title: float
-    heading: float
-
-
-TIERS = [
-    Tier("narrow", 340, "(min-width: 597px) and (max-width: 767px), (min-width: 885px)", 15.5, 18, 20),
-    Tier("mid", 620, "(max-width: 596px), (min-width: 768px) and (max-width: 884px), (min-width: 1169px)", 15.6, 19, 21),
-    Tier("wide", 846, "(max-width: 1168px)", 15, 20, 22),
-]
-
-
-# 各版がいちばん縮むときの本文欄の幅（narrow は幅 360px のスマホでスクロールバーなし：360 − 81）
-MIN_COLUMN = {"narrow": 279, "mid": 500, "wide": 720}
-MIN_TEXT = 12.5
-
-
-@dataclass(frozen=True)
-class Theme:
-    name: str
-    fg: str
-    muted: str
-    line: str
-    bg: str  # 目など、背景色で抜く所に使う
-
-
-THEMES = [
-    Theme("light", "#0c0c0c", "#5f5f5f", "#e1e1e1", "#ffffff"),
-    Theme("dark", "#ececec", "#9198a1", "#30363d", "#0d1117"),
-]
-
-SANS = (
-    '-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, '
-    '"Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", Meiryo, '
-    '"Noto Sans JP", sans-serif'
+from common import (
+    CARD_GUTTER,
+    CARD_RATIO,
+    EASE_OUT,
+    OUT,
+    REL,
+    SRC,
+    ROOT,
+    THEMES,
+    TIERS,
+    Svg,
+    Theme,
+    Tier,
+    check,
+    f,
+    picture_set,
+    text_w,
+    wrap,
 )
-MONO = 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'
-
-EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)"
 
 # ---------------------------------------------------------------------------
-# 掲載内容（9me.dev の掲載内容に合わせる。事実を足さない）
+# 掲載内容（事実は各リポジトリと受賞の記録にあるものだけ）
 # ---------------------------------------------------------------------------
 
 AFFILIATION = "金沢工業大学 情報工学科4年"
-INTRO = ["身近なものに", "新しい体験を", "加える開発が", "好きです。"]
-
-AWARDS = [
-    {
-        "contest": "THE HACK 2026 本戦",
-        "prize": ["大賞"],
-        "work": "Screact",
-        "href": f"{SITE}/works/screact",
-    },
-    {
-        "contest": "JPHACKS 2026 Award Day",
-        "prize": ["審査委員特別賞・", "JPHACKS Innovator認定・", "合同会社DMM.com賞"],
-        "work": "Re:Cooplay",
-        "href": f"{SITE}/works/recooplay",
-    },
-    {
-        "contest": "JPHACKS 2025 Award Day",
-        "prize": ["審査委員特別賞・", "JPHACKS Innovator認定・", "企業賞3社"],
-        "work": "4DX@HOME",
-        "href": f"{SITE}/works/4dx-home",
-    },
-]
+INTRO = ["ハッカソンの", "チーム開発で、", "実装とあわせて", "README・", "仕様書を", "書いています。"]
 
 WORKS = [
     {
         "id": "screact",
         "title": "Screact",
-        "summary": ["スマートフォンと", "PCだけで、", "普通の", "モニターや", "プロジェクターを", "指で",
-                    "操作できるように", "する", "システム。"],
-        "role": ["Androidの手指認識、", "UX設計、", "実機検証、", "発表、", "技術文書"],
-        "start": ("2026", "7"),
-        "end": None,
-        "form": "Hackathon",
-        "href": f"{SITE}/works/screact",
+        "href": "https://www.kanazawa-it.ac.jp/kitnews/2026/0902_hack.html",
+        "prize": ["THE HACK 2026 ", "本戦 ", "大賞"],
+        "more": ["技育博2026 Vol.2 ", "CARTA HOLDINGS賞", "／技育展2026 ", "決勝 ", "スポンサー賞2社"],
+        "summary": ["普通の", "モニターや", "プロジェクターを、", "スマホと", "PCだけで", "指で", "操作できる", "画面に", "する。"],
+        "role": ["Androidの", "手指認識、", "UX設計、", "実機検証、", "発表"],
+        "docs": ["README・", "Android / Desktop / ", "通信仕様書"],
+        "tech": ["Kotlin", "MediaPipe", "OpenCV", "Flutter", "UDP", "WebSocket"],
         "thumb": "screact.jpg",
-        "thumb_alt": "Screactの紹介画像",
+        "link_note": "大学の記事",
     },
     {
         "id": "recooplay",
         "title": "Re:Cooplay",
-        "summary": ["一人用の", "PCゲームを", "改造せず、", "2〜4人で", "一つの", "キャラクターを",
-                    "分担操作できる", "システム。"],
-        "role": ["発案、", "全体設計、", "スマホ向け画面の実装、", "レビュー、", "README・仕様書"],
-        "start": ("2026", "10"),
-        "end": None,
-        "form": "Hackathon",
         "href": "https://github.com/jphacks/kz_2613",
+        "prize": ["JPHACKS 2026 ", "審査委員特別賞・", "Innovator認定・", "DMM.com賞"],
+        "more": ["Hack Day ", "Audience Award"],
+        "summary": ["1人用の", "PCゲームを", "改造せず、", "2〜4人で", "1つの", "キャラクターを", "分担して", "操作する。"],
+        "role": ["発案、", "全体設計、", "スマホ側画面の", "実装、", "レビュー"],
+        "docs": ["README・", "総合仕様書・", "通信仕様書"],
+        "tech": ["Rust", "Tauri", "React", "TypeScript", "WebRTC", "WebSocket"],
         "thumb": "recooplay.jpg",
-        "thumb_alt": "Re:Cooplayの紹介画像",
     },
     {
         "id": "4dx-home",
         "title": "4DX@HOME",
-        "summary": ["AIで", "映像を", "解析し、", "振動・光・風・水などの", "効果を", "映像に", "合わせて",
-                    "再生する", "家庭用4Dシステム。"],
-        "role": ["要件定義、", "全体設計、", "APIサーバー、", "Raspberry Piの通信・制御、", "BLE、",
-                 "ESP32ファームウェア"],
-        "start": ("2025", "10"),
-        "end": None,
-        "form": "Hackathon",
         "href": "https://github.com/jphacks/kz_2504",
+        "prize": ["JPHACKS 2025 ", "審査委員特別賞・", "Innovator認定・", "企業賞3社"],
+        "more": ["インタラクション2026 ", "インタラクティブ発表（共著）"],
+        "summary": ["動画を", "AIで", "解析し、", "振動・光・風・水の", "効果を", "付けて", "再生する", "家庭用4Dシステム。"],
+        "role": ["全体設計、", "APIサーバー、", "Raspberry Piの", "通信制御、", "BLE、", "ESP32"],
+        "docs": ["README・", "技術仕様書（5種）"],
+        "tech": ["Python", "FastAPI", "React", "Raspberry Pi", "ESP32", "BLE"],
         "thumb": "4dx-home.jpg",
-        "thumb_alt": "4DX@HOMEの紹介動画のサムネイル",
     },
-]
-
-MORE = [
     {
         "id": "omoi",
         "title": "omoi",
-        "summary": ["写真と", "文章から、", "思い出を", "飾れる", "レイヤーアートを", "作る"],
-        "award": "Tornado 2026 NTTレゾナントテクノロジー賞",
         "href": "https://github.com/Ruaku1352/omoi",
+        "prize": ["Tornado 2026 ", "NTTレゾナント", "テクノロジー賞"],
+        "more": [],
+        "summary": ["複数の", "写真と", "思い出の", "文章から、", "飾れる", "立体の", "レイヤーアートを", "作る。"],
+        "role": ["PM、", "AI処理の", "実装、", "API設計、", "最終発表"],
+        "docs": ["README・", "システム仕様書・", "ギャラリー"],
+        "tech": ["React", "FastAPI", "Gemini API", "EfficientSAM"],
+        "thumb": "omoi.jpg",
     },
     {
         "id": "encounter",
         "title": "EnCounter",
-        "summary": ["近くにいる", "人と", "気分・興味が", "合ったときに、", "振動で", "知らせる"],
-        "award": "スマプロハッカソン2026 最優秀賞",
         "href": "https://github.com/razy6174/EnCounter",
+        "prize": ["スマプロハッカソン2026 ", "最優秀賞"],
+        "more": [],
+        "summary": ["BLEで", "近くの", "「すれ違い」を", "検知し、", "気分と", "興味が", "合う人だけを", "知らせる。"],
+        "role": ["アーキテクチャ設計、", "BLE通信、", "Firebase連携、", "マッチング"],
+        "docs": ["README・", "バックエンド仕様書・", "フロントエンド仕様書"],
+        "tech": ["Kotlin", "Jetpack Compose", "BLE", "Firebase"],
+        "thumb": "encounter.jpg",
     },
     {
         "id": "sleep-buster",
         "title": "Sleep Buster",
-        "summary": ["起きられない", "人を、", "離れた", "友人が", "ロボットを", "操作して", "起こす"],
-        "award": "Hackit 2025 最優秀賞",
         "href": "https://github.com/Saisei2004/WILDCARD",
+        "prize": ["Hackit 2025 ", "最優秀賞"],
+        "more": [],
+        "summary": ["寝坊した", "人を、", "友達が", "遠隔操作する", "ロボットで", "起こす", "アラーム。"],
+        "role": ["SkyWay WebRTCによる", "映像確認"],
+        "docs": ["README・", "システム仕様書（全15章）"],
+        "tech": ["Kotlin", "SkyWay WebRTC", "Firebase", "LEGO EV3"],
+        "thumb": "sleep-buster.jpg",
     },
+]
+
+PROJECTS = [
     {
         "id": "shortcut-manager",
         "title": "Shortcut Manager",
-        "summary": ["Windowsの", "ショートカットキーに", "アプリや", "Webサイトを", "割り当てる"],
-        "award": "v1.0.0 公開",
-        "award_icon": False,
         "href": "https://github.com/Soki0909/windows-shortcut-manager",
+        "lang": "C#",
+        "summary": ["Windowsの", "ショートカットキーに、", "アプリ・", "Webサイト・", "Chromeの", "タブグループを", "割り当てる。"],
+        "note": "v1.0.0 公開",
+    },
+    {
+        "id": "yokogawa-ai",
+        "title": "横川AI",
+        "href": "https://github.com/Soki0909/yokogawa_ai",
+        "lang": "JavaScript",
+        "summary": ["演劇の", "台詞・", "字幕・", "映像・", "効果音を、", "1つの", "操作で", "進める", "劇中システム。"],
+        "note": "全9公演で使用",
+    },
+    {
+        "id": "ticket-system",
+        "title": "happy-chicken-ticket-system",
+        "href": "https://github.com/Soki0909/happy-chicken-ticket-system",
+        "lang": "JavaScript",
+        "summary": ["工大祭の", "屋台で", "使った、", "QRコードの", "整理番号システム。"],
+        "note": "2025年度工大祭で使用",
+    },
+    {
+        "id": "portfolio",
+        "title": "portfolio",
+        "href": "https://github.com/Soki0909/portfolio",
+        "lang": "TypeScript",
+        "summary": ["作品と", "活動を、", "一覧と", "時系列で", "たどれる", "ポートフォリオサイト。"],
+        "note": "Astro",
+    },
+    {
+        "id": "pdf-to-markdown",
+        "title": "pdf_to_markdown",
+        "href": "https://github.com/Soki0909/pdf_to_markdown",
+        "lang": "Python",
+        "summary": ["PDFを", "Markdownに", "変換する", "CLIツール。"],
+        "note": "CLI",
+    },
+    {
+        "id": "quick-tab-mover",
+        "title": "Quick Tab Mover",
+        "href": "https://github.com/Soki0909/quick-tab-mover",
+        "lang": "JavaScript",
+        "summary": ["キーボードだけで", "Chromeの", "タブを", "移動・", "ジャンプする。"],
+        "note": "Chrome拡張",
     },
 ]
 
 SKILLS = [
     ("言語", ["Python", "TypeScript", "Kotlin", "Rust", "C#", "C / C++", "Java", "Dart"]),
-    ("通信・サーバー", ["WebSocket", "WebRTC", "BLE", "UDP", "MQTT", "FastAPI", "Node.js", "Firebase"]),
+    ("通信", ["WebSocket", "WebRTC", "BLE", "UDP", "MQTT", "REST API"]),
     ("アプリ・Web", ["React", "Astro", "Jetpack Compose", "Flutter", "Tauri", ".NET / WPF", "Chrome拡張"]),
+    ("サーバー", ["FastAPI", "Node.js", "Firebase", "Cloud Run", "Cloudflare"]),
     ("AI・画像", ["MediaPipe", "OpenCV", "Gemini API", "EfficientSAM"]),
     ("ハードウェア", ["Raspberry Pi", "ESP32", "Arduino", "LEGO EV3"]),
 ]
 
+# 外部リンクのアイコン（形は 9me.dev のアイコンと同じ）
 SOCIAL = [
-    ("9me.dev", f"{SITE}/home"),
-    ("Zenn", "https://zenn.dev/9me"),
-    ("X", "https://x.com/9meeeeee"),
-    ("note", "https://note.com/9me"),
-    ("Mathlog", "https://mathlog.info/users/raIAdq0dpjYVwcKxGPieX40gx5n1"),
+    ("9me", "ポートフォリオ（9me.dev）", "https://9me.dev/home", None),
+    ("zenn", "Zenn", "https://zenn.dev/9me",
+     "M.264 23.771h4.984c.264 0 .498-.147.645-.352L19.614.874c.176-.293-.029-.645-.381-.645h-4.72c-.235 0-.44.117-.557.323L.03 23.361c-.088.176.029.41.234.41zM17.445 23.419l6.479-10.408c.205-.323-.029-.733-.41-.733h-4.691c-.176 0-.352.088-.44.235l-6.655 10.643c-.176.264.029.616.352.616h4.779c.234-.001.468-.118.586-.353z"),
+    ("note", "note", "https://note.com/9me",
+     "M0 .279c4.623 0 10.953-.235 15.498-.117 6.099.156 8.39 2.813 8.468 9.374.077 3.71 0 14.335 0 14.335h-6.598c0-9.296.04-10.83 0-13.759-.078-2.578-.814-3.807-2.795-4.041-2.097-.235-7.975-.04-7.975-.04v17.84H0Z"),
+    ("mathlog", "Mathlog", "https://mathlog.info/users/raIAdq0dpjYVwcKxGPieX40gx5n1",
+     "M21.83 19.16C20.99 20.28 19.96 21.26 18.79 22.02C16.9 23.27 14.63 24 12.2 24C9.46 24 6.95 23.09 4.93 21.55C3.85 20.73 2.92 19.74 2.17 18.61C3.36 17.79 4.32 16.67 4.93 15.35C5.4 14.33 5.67 13.19 5.67 12C5.67 10.8 5.4 9.67 4.93 8.65C4.32 7.33 3.36 6.21 2.17 5.39C2.92 4.26 3.85 3.26 4.93 2.45C6.95 0.91 9.46 0 12.2 0C14.63 0 16.9 0.73 18.79 1.98C19.96 2.75 20.99 3.72 21.83 4.84C20.61 5.45 19.56 6.36 18.8 7.48C18.03 6.36 16.98 5.45 15.76 4.84C14.69 4.3 13.48 4 12.19 4C10.52 4 8.96 4.51 7.68 5.39C8.94 7.28 9.66 9.56 9.66 12C9.66 14.44 8.93 16.72 7.68 18.61C8.96 19.49 10.52 20 12.19 20C13.48 20 14.69 19.7 15.76 19.16C16.98 18.55 18.03 17.64 18.8 16.52C19.56 17.64 20.61 18.55 21.83 19.16Z"),
+    ("x", "X", "https://x.com/9meeeeee",
+     "M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"),
 ]
-
-# ---------------------------------------------------------------------------
-# 文字の幅の見積もり（折り返しと配置に使う。少し広めに見積もる）
-# ---------------------------------------------------------------------------
-
-
-def char_w(ch: str, mono: bool) -> float:
-    if ord(ch) > 0x2E7F or ch in "・〜（）、。「」":
-        return 1.0
-    if mono:
-        return 0.62
-    if ch == " ":
-        return 0.3
-    if ch in "il.,:;!|'":
-        return 0.3
-    if ch in "frtjI()/-":
-        return 0.4
-    if ch in "mwMW@":
-        return 0.9
-    if ch.isupper():
-        return 0.68
-    if ch.isdigit():
-        return 0.58
-    return 0.56
-
-
-def text_w(s: str, size: float, mono: bool = False, bold: bool = False) -> float:
-    w = sum(char_w(c, mono) for c in s) * size
-    return w * (1.06 if bold else 1.0)
-
-
-def wrap(chunks: list[str], size: float, limit: float, bold: bool = False) -> list[str]:
-    """文節（chunks）の切れ目でだけ折り返す。"""
-    lines: list[str] = []
-    cur = ""
-    for c in chunks:
-        if cur and text_w(cur + c, size, bold=bold) > limit:
-            lines.append(cur)
-            cur = c
-        else:
-            cur += c
-    if cur:
-        lines.append(cur)
-    return lines
-
+ICON_SIZE = 22
 
 # ---------------------------------------------------------------------------
 # 部品の形（9me.dev の部品と同じ形）
@@ -247,427 +199,321 @@ def wrap(chunks: list[str], size: float, limit: float, bold: bool = False) -> li
 
 LOGO_VIEWBOX = (-0.3, -4.3, 49.1, 14.6)
 LOGO = [
-    ("k", 0.0, ["M0 -4h2.6v14h-2.6z", "M1.3 8.337L8.845 0L5.339 0L1.3 4.463z", "M2.666 4.89L5.679 10L8.817 10L4.567 2.79z"]),
-    ("u", 9.9, ["M0 0h2.6v7.4h-2.6z", "M2.6 7.4L0 7.4A2.6 2.6 0 0 0 2.6 10z", "M2.6 7.4h4.8v2.6h-4.8z", "M7.4 0h2.6v10h-2.6z"]),
-    ("m", 21.2, ["M0 0h2.6v10h-2.6z", "M2.6 0h4.1v2.6h-4.1z", "M6.7 2.6L9.3 2.6A2.6 2.6 0 0 0 6.7 0z", "M6.7 2.6h2.6v7.4h-2.6z",
-                 "M9.3 0h4.1v2.6h-4.1z", "M13.4 2.6L16 2.6A2.6 2.6 0 0 0 13.4 0z", "M13.4 2.6h2.6v7.4h-2.6z"]),
-    ("e", 38.5, ["M2.6 2.6L2.6 0A2.6 2.6 0 0 0 0 2.6z", "M2.6 0h4.8v2.6h-4.8z", "M7.4 2.6L10 2.6A2.6 2.6 0 0 0 7.4 0z",
-                 "M7.4 2.6h2.6v3.605h-2.6z", "M2.6 3.995h4.8v2.21h-4.8z", "M0 2.6h2.6v4.8h-2.6z",
-                 "M2.6 7.4L0 7.4A2.6 2.6 0 0 0 2.6 10z", "M2.6 7.4h7.01v2.6h-7.01z"]),
+    (0.0, ["M0 -4h2.6v14h-2.6z", "M1.3 8.337L8.845 0L5.339 0L1.3 4.463z", "M2.666 4.89L5.679 10L8.817 10L4.567 2.79z"]),
+    (9.9, ["M0 0h2.6v7.4h-2.6z", "M2.6 7.4L0 7.4A2.6 2.6 0 0 0 2.6 10z", "M2.6 7.4h4.8v2.6h-4.8z", "M7.4 0h2.6v10h-2.6z"]),
+    (21.2, ["M0 0h2.6v10h-2.6z", "M2.6 0h4.1v2.6h-4.1z", "M6.7 2.6L9.3 2.6A2.6 2.6 0 0 0 6.7 0z", "M6.7 2.6h2.6v7.4h-2.6z",
+            "M9.3 0h4.1v2.6h-4.1z", "M13.4 2.6L16 2.6A2.6 2.6 0 0 0 13.4 0z", "M13.4 2.6h2.6v7.4h-2.6z"]),
+    (38.5, ["M2.6 2.6L2.6 0A2.6 2.6 0 0 0 0 2.6z", "M2.6 0h4.8v2.6h-4.8z", "M7.4 2.6L10 2.6A2.6 2.6 0 0 0 7.4 0z",
+            "M7.4 2.6h2.6v3.605h-2.6z", "M2.6 3.995h4.8v2.21h-4.8z", "M0 2.6h2.6v4.8h-2.6z",
+            "M2.6 7.4L0 7.4A2.6 2.6 0 0 0 2.6 10z", "M2.6 7.4h7.01v2.6h-7.01z"]),
 ]
 
 TROPHY = ["M4 2h12v3H4z", "M1 5h3v3A3 3 0 0 1 1 5z", "M16 5h3A3 3 0 0 1 16 8z", "M5 5h10v4H5z",
           "M5 9h5v5A5 5 0 0 1 5 9z", "M10 9h5a5 5 0 0 1-5 5z", "M9 14h2v2H9z", "M6 16h8v2H6z"]
 
+GITHUB_MARK = ("M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04"
+               "-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 "
+               "1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31"
+               ".465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 "
+               "3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 "
+               "5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627"
+               "-5.373-12-12-12")
 
-def glasses_parts() -> tuple[str, list[tuple[str, str]]]:
+
+def glasses_parts() -> tuple[tuple[float, float, float, float], list[tuple[str, str]]]:
     raw = (SRC / "glasses.svg").read_text(encoding="utf-8")
-    vb = re.search(r'viewBox="([^"]+)"', raw).group(1)
-    parts = re.findall(r'<path data-part="([a-z-]+)" d="([^"]+)"', raw)
-    return vb, parts
-
-
-# ---------------------------------------------------------------------------
-# SVG の組み立て
-# ---------------------------------------------------------------------------
-
-
-def f(x: float) -> str:
-    return f"{x:.2f}".rstrip("0").rstrip(".")
-
-
-class Svg:
-    def __init__(self, tier: Tier, theme: Theme):
-        self.t = tier
-        self.c = theme
-        self.body: list[str] = []
-        self.css: list[str] = []
-        self.defs: list[str] = []
-
-    def add(self, s: str) -> None:
-        self.body.append(s)
-
-    def text(self, x, y, s, *, size=None, color=None, weight=None, anchor=None, mono=False, spacing=None, extra=""):
-        size = size or self.t.base
-        attrs = [f'x="{f(x)}"', f'y="{f(y)}"', f'font-size="{f(size)}"']
-        if color:
-            attrs.append(f'fill="{color}"')
-        if weight:
-            attrs.append(f'font-weight="{weight}"')
-        if anchor:
-            attrs.append(f'text-anchor="{anchor}"')
-        if mono:
-            attrs.append(f"font-family='{MONO}'")
-        if spacing:
-            attrs.append(f'letter-spacing="{spacing}"')
-        self.add(f"<text {' '.join(attrs)}{extra}>{s}</text>")
-
-    def hline(self, y, x1=0, x2=None, strong=False):
-        x2 = self.t.width if x2 is None else x2
-        color = self.c.fg if strong else self.c.line
-        self.add(f'<rect x="{f(x1)}" y="{f(y)}" width="{f(x2 - x1)}" height="1" fill="{color}"/>')
-
-    def render(self, height: float, label: str) -> str:
-        w = self.t.width
-        css = "\n".join(self.css)
-        reduce = "@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }" if self.css else ""
-        defs = f"<defs>{''.join(self.defs)}</defs>" if self.defs else ""
-        return (
-            f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
-            f'width="{w}" height="{f(height)}" viewBox="0 0 {w} {f(height)}" role="img" aria-label="{escape(label)}">'
-            f"<style>text {{ font-family: {SANS}; fill: {self.c.fg}; }}\n{css}\n{reduce}</style>"
-            f"{defs}{''.join(self.body)}</svg>\n"
-        )
+    vb = tuple(float(v) for v in re.search(r'viewBox="([^"]+)"', raw).group(1).split())
+    return vb, re.findall(r'<path data-part="([a-z-]+)" d="([^"]+)"', raw)
 
 
 def trophy(svg: Svg, x: float, y: float, size: float, color: str | None = None) -> None:
-    s = size / 20
     color = color or svg.c.fg
     paths = "".join(f'<path d="{d}"/>' for d in TROPHY)
-    svg.add(f'<g transform="translate({f(x)} {f(y)}) scale({f(s)})" fill="{color}" stroke="{color}" stroke-width="0.08">{paths}</g>')
+    svg.add(f'<g transform="translate({f(x)} {f(y)}) scale({f(size / 20)})" fill="{color}" stroke="{color}" stroke-width="0.08">{paths}</g>')
 
 
-def buddy(svg: Svg, x: float, floor: float, scale: float, *, item: str | None = None, cls: str = "") -> None:
-    """相棒（9me.dev の Buddy と同じ形）。x は体の左端、floor は足の下の位置。"""
-    c = svg.c
-    parts = []
-    if item == "flag":
-        parts.append(f'<rect x="20" y="15" width="2.6" height="2" fill="{c.fg}"/>'
-                     f'<rect x="22" y="-10" width="1.8" height="27" fill="{c.fg}"/>'
-                     f'<path class="flag" d="M23.8 -10H31l-2.6 3.4L31 -3.2h-7.2z" fill="{c.fg}"/>')
-    parts.append(f'<path d="M4 24V12a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v12z" fill="{c.fg}"/>')
-    parts.append(f'<rect x="6" y="24" width="3.2" height="4" fill="{c.fg}"/><rect x="14.8" y="24" width="3.2" height="4" fill="{c.fg}"/>')
-    parts.append(f'<g class="eyes" fill="{c.bg}"><rect x="8.2" y="13" width="2.6" height="4.2"/><rect x="13.2" y="13" width="2.6" height="4.2"/></g>')
-    if item == "glasses":
-        parts.append(f'<g fill="none" stroke="{c.bg}" stroke-width="1.1"><circle cx="9.5" cy="15.1" r="3.1"/><circle cx="14.5" cy="15.1" r="3.1"/></g>')
-    tx = x - 4 * scale
-    ty = floor - 28 * scale
-    svg.add(f'<g transform="translate({f(tx)} {f(ty)}) scale({f(scale)})"><g class="{cls}">{"".join(parts)}</g></g>')
+def doc_icon(svg: Svg, x: float, y: float, size: float) -> None:
+    s = size / 20
+    c = svg.c.fg
+    svg.add(f'<g transform="translate({f(x)} {f(y)}) scale({f(s)})"><rect x="4" y="1.5" width="12" height="17" fill="none" '
+            f'stroke="{c}" stroke-width="2"/><path d="M7 6.5h6M7 10h6M7 13.5h4" stroke="{c}" stroke-width="1.6"/></g>')
 
 
-BLINK_CSS = """
-.eyes rect { transform-box: fill-box; transform-origin: center; animation: blink 5.2s 3.4s infinite; }
-@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.12); } }
-"""
+def logo_group(theme: Theme, x: float, y: float, s: float, animate: list[str] | None = None) -> str:
+    """ロゴ。animate にリストを渡すと、部品が散らばった所から組み上がる CSS をそこへ足す。"""
+    vx, vy, _, _ = LOGO_VIEWBOX
+    rnd = random.Random(7)
+    groups = []
+    i = 0
+    for lx, ds in LOGO:
+        inner = []
+        for d in ds:
+            if animate is not None:
+                dx, dy = rnd.uniform(-14, 14), rnd.uniform(-10, 10)
+                rot = rnd.choice([-90, -45, 45, 90, 180])
+                animate.append(
+                    f"@keyframes p{i} {{ from {{ transform: translate({f(dx)}px, {f(dy)}px) rotate({rot}deg); opacity: 0; }} }}"
+                    f" .p{i} {{ animation: p{i} 1.1s {EASE_OUT} {f(0.15 + i * 0.045)}s both; }}"
+                )
+                inner.append(f'<path class="pc p{i}" d="{d}"/>')
+            else:
+                inner.append(f'<path d="{d}"/>')
+            i += 1
+        groups.append(f'<g transform="translate({f(lx)} 0)">{"".join(inner)}</g>')
+    if animate is not None:
+        animate.append(".pc { transform-box: fill-box; transform-origin: center; }")
+    return (f'<g transform="translate({f(x - vx * s)} {f(y - vy * s)}) scale({f(s)})" fill="{theme.fg}" stroke="{theme.fg}" '
+            f'stroke-width="0.14" stroke-linejoin="round">{"".join(groups)}</g>')
+
 
 # ---------------------------------------------------------------------------
-# 図 1：冒頭（ロゴ・所属・眼鏡・相棒）
+# 図 1：冒頭（ロゴ・所属・ひとこと・眼鏡）
 # ---------------------------------------------------------------------------
 
 
 def hero(tier: Tier, theme: Theme) -> tuple[str, float]:
     svg = Svg(tier, theme)
     W = tier.width
-    rnd = random.Random(7)
-
     if tier.name == "wide":
-        logo_s, logo_x, logo_y = 6.6, 0, 40
-        aff_size, aff_y = 22, 182
-        intro_lines, intro_y = ["".join(INTRO)], 214
-        g_w, g_x, g_y = 250, 520, 18
-        floor = 268
-        bud_x, bud_s = 770, 2.0
+        logo_s, aff_size, aff_y, intro_y = 6.2, 21, 150, 182
+        g_w, g_x, g_y = 210, W - 230, 14
+        limit = W
     elif tier.name == "mid":
-        logo_s, logo_x, logo_y = 5.4, 0, 36
-        aff_size, aff_y = 20, 156
-        intro_lines, intro_y = ["".join(INTRO)], 186
-        g_w, g_x, g_y = 190, 400, 20
-        floor = 238
-        bud_x, bud_s = 560, 1.8
+        logo_s, aff_size, aff_y, intro_y = 5.2, 20, 132, 162
+        g_w, g_x, g_y = 160, W - 172, 16
+        limit = W
     else:
-        logo_s, logo_x, logo_y = 4.4, 0, 30
-        aff_size, aff_y = 18, 128
-        intro_lines, intro_y = wrap(INTRO, tier.base, W - 70), 158
-        g_w, g_x, g_y = 104, 236, 22
-        floor = 158 + 24 * (len(intro_lines) - 1) + 36
-        bud_x, bud_s = 296, 1.5
-
-    # 床（相棒が立つ罫線）は、吹き出しが紹介文の下に来る高さ以上にする
-    intro_bottom = intro_y + 24 * (len(intro_lines) - 1)
-    if tier.name == "narrow":
-        floor = intro_bottom + 12 + (tier.base + 16) + 12 + 20 * bud_s + 8
-
-    # ロゴ：部品が散らばった所から組み上がる（9me.dev の入口と同じ考え方）
-    # 移動量はロゴの座標（1 単位 ≒ logo_s px）で書く。文字ごとの位置は外側の g に持たせ、
-    # transform 属性と CSS の transform がぶつからないようにする
-    vx, vy, _, _ = LOGO_VIEWBOX
-    i = 0
-    pieces_g = []
-    for _, lx, ds in LOGO:
-        inner = []
-        for d in ds:
-            dx = rnd.uniform(-14, 14)
-            dy = rnd.uniform(-10, 10)
-            rot = rnd.choice([-90, -45, 45, 90, 180])
-            svg.css.append(
-                f"@keyframes p{i} {{ from {{ transform: translate({f(dx)}px, {f(dy)}px) rotate({rot}deg); opacity: 0; }} }}"
-                f" .p{i} {{ animation: p{i} 1.1s {EASE_OUT} {f(0.15 + i * 0.045)}s both; }}"
-            )
-            inner.append(f'<path class="pc p{i}" d="{d}"/>')
-            i += 1
-        pieces_g.append(f'<g transform="translate({f(lx)} 0)">{"".join(inner)}</g>')
-    svg.css.append(".pc { transform-box: fill-box; transform-origin: center; }")
-    svg.add(
-        f'<g transform="translate({f(logo_x - vx * logo_s)} {f(logo_y - vy * logo_s)}) scale({f(logo_s)})" fill="{theme.fg}" '
-        f'stroke="{theme.fg}" stroke-width="0.14" stroke-linejoin="round">{"".join(pieces_g)}</g>'
-    )
-
-    # 所属とひとこと
+        logo_s, aff_size, aff_y, intro_y = 4.4, 18, 118, 146
+        g_w, g_x, g_y = 98, W - 100, 18
+        limit = W
+    svg.add(logo_group(theme, 0, 18, logo_s, animate=svg.css))
     svg.text(0, aff_y, AFFILIATION, size=aff_size, weight=600)
-    for k, line in enumerate(intro_lines):
-        svg.text(0, intro_y + k * 24, line, color=theme.muted)
+    lines = wrap(INTRO, tier.base, limit)
+    for k, line in enumerate(lines):
+        svg.text(0, intro_y + k * 25, line, color=theme.muted)
 
     # 眼鏡：ブリッジから外側へ組み上がる
-    vb, parts = glasses_parts()
-    gx0, gy0, gw, gh = (float(v) for v in vb.split())
+    (gx0, gy0, gw, _), parts = glasses_parts()
     gs = g_w / gw
     order = {"bridge": 0, "lens-left": 1, "lens-right": 1, "temple-top": 2, "plug": 3}
-    gparts = []
+    gp = []
     for name, d in parts:
-        k = order.get(name, 2)
-        cls = f"g-{name}"
         svg.css.append(
-            f"@keyframes {cls} {{ from {{ opacity: 0; transform: translateY(-14px) scale(0.96); }} }}"
-            f" .{cls} {{ transform-box: fill-box; transform-origin: center; animation: {cls} 0.9s {EASE_OUT} {f(1.0 + k * 0.16)}s both; }}"
+            f"@keyframes g-{name} {{ from {{ opacity: 0; transform: translateY(-14px) scale(0.96); }} }}"
+            f" .g-{name} {{ transform-box: fill-box; transform-origin: center; animation: g-{name} 0.9s {EASE_OUT} "
+            f"{f(1.0 + order.get(name, 2) * 0.16)}s both; }}"
         )
-        gparts.append(f'<path class="{cls}" d="{d}"/>')
-    svg.add(
-        f'<g transform="translate({f(g_x - gx0 * gs)} {f(g_y - gy0 * gs)}) scale({f(gs)})" fill="{theme.fg}" fill-rule="evenodd">'
-        f'{"".join(gparts)}</g>'
-    )
+        gp.append(f'<path class="g-{name}" d="{d}"/>')
+    svg.add(f'<g transform="translate({f(g_x - gx0 * gs)} {f(g_y - gy0 * gs)}) scale({f(gs)})" fill="{theme.fg}" fill-rule="evenodd">{"".join(gp)}</g>')
 
-    # 相棒：罫線の下から顔を出し、まばたきする
-    svg.hline(floor, strong=True)
-    svg.defs.append(f'<clipPath id="above"><rect x="0" y="0" width="{W}" height="{f(floor)}"/></clipPath>')
-    svg.css.append(
-        "@keyframes rise { from { transform: translateY(60px); } }"
-        f" .rise {{ animation: rise 0.7s {EASE_OUT} 2.3s both; }}"
-    )
-    svg.css.append(BLINK_CSS)
-    svg.add('<g clip-path="url(#above)"><g class="rise">')
-    buddy(svg, bud_x, floor, bud_s, item="glasses")
-    svg.add("</g></g>")
-
-    # 吹き出し（9me.dev の相棒の台詞）
-    say = "いっしょに見ていこう"
-    size = tier.base
-    bw = text_w(say, size) + 22
-    bh = size + 16
-    bx = min(bud_x + 12 * bud_s - bw / 2, W - bw - 1)
-    by = floor - 20 * bud_s - bh - 12
-    tail_x = bud_x + 12 * bud_s
-    svg.css.append(
-        "@keyframes say { from { opacity: 0; transform: translateY(6px); } }"
-        f" .say {{ animation: say 0.5s {EASE_OUT} 3.0s both; }}"
-    )
-    svg.add(
-        f'<g class="say"><rect x="{f(bx)}" y="{f(by)}" width="{f(bw)}" height="{f(bh)}" rx="{f(bh / 2)}" '
-        f'fill="{theme.bg}" stroke="{theme.fg}" stroke-width="1.2"/>'
-        f'<path d="M{f(tail_x - 5)} {f(by + bh - 0.6)} L{f(tail_x)} {f(by + bh + 6)} L{f(tail_x + 5)} {f(by + bh - 0.6)}" '
-        f'fill="{theme.bg}" stroke="{theme.fg}" stroke-width="1.2" stroke-linejoin="round"/>'
-        f'<rect x="{f(tail_x - 4.4)}" y="{f(by + bh - 2)}" width="8.8" height="2" fill="{theme.bg}"/>'
-    )
-    svg.text(bx + bw / 2, by + bh / 2 + size * 0.36, say, size=size, anchor="middle")
-    svg.add("</g>")
-
-    alt = f"kume — {AFFILIATION}。{''.join(INTRO)}"
-    return svg.render(floor + 1, alt), floor + 1
+    h = intro_y + 25 * (len(lines) - 1) + 14
+    return svg.render(h, f"kume — {AFFILIATION}。{''.join(INTRO)}"), h
 
 
 # ---------------------------------------------------------------------------
-# 図 2：節の見出し
+# 図 2：外部リンクのアイコン（1 つずつリンクにするので 1 枚ずつ）
 # ---------------------------------------------------------------------------
 
-HEAD_ICONS = {
-    "trophy": lambda svg, x, y, s: trophy(svg, x, y, s),
-    "box": lambda svg, x, y, s: svg.add(
-        f'<g transform="translate({f(x)} {f(y)}) scale({f(s / 20)})"><rect x="2" y="4" width="16" height="12" fill="none" '
-        f'stroke="{svg.c.fg}" stroke-width="2"/><path d="M10 4v12" stroke="{svg.c.fg}" stroke-width="2"/></g>'),
-    "flag": lambda svg, x, y, s: svg.add(
-        f'<g transform="translate({f(x)} {f(y)}) scale({f(s / 20)})" fill="{svg.c.fg}"><rect x="4" y="1" width="2.2" height="18"/>'
-        f'<path d="M6.2 1H17l-3.2 4.2L17 9.4H6.2z"/></g>'),
-    "paper": lambda svg, x, y, s: svg.add(
-        f'<g transform="translate({f(x)} {f(y)}) scale({f(s / 20)})"><rect x="4" y="1.5" width="12" height="17" fill="none" '
-        f'stroke="{svg.c.fg}" stroke-width="2"/><path d="M7 6.5h6M7 10h6M7 13.5h4" stroke="{svg.c.fg}" stroke-width="1.6"/></g>'),
-}
+
+def icon_width(path: str | None) -> int:
+    return ICON_SIZE * 3 // 2 if path is None else ICON_SIZE
 
 
-def heading(tier: Tier, theme: Theme, title: str, icon: str, more: str | None) -> tuple[str, float]:
+def icon(theme: Theme, path: str | None) -> str:
+    s = ICON_SIZE
+    w = icon_width(path)
+    if path is None:  # ポートフォリオは眼鏡のアイコン（横長なので幅を広く取る）
+        (gx0, gy0, gw, gh), parts = glasses_parts()
+        k = w / gw
+        oy = (s - gh * k) / 2
+        body = (f'<g transform="translate({f(-gx0 * k)} {f(oy - gy0 * k)}) scale({f(k)})" fill-rule="evenodd">'
+                + "".join(f'<path d="{d}"/>' for _, d in parts) + "</g>")
+    else:
+        body = f'<g transform="scale({f(s / 24)})"><path d="{path}"/></g>'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{s}" viewBox="0 0 {w} {s}" fill="{theme.fg}">{body}</svg>\n'
+
+
+# ---------------------------------------------------------------------------
+# 図 3：節の見出し
+# ---------------------------------------------------------------------------
+
+
+def head_icon(svg: Svg, kind: str, x: float, y: float, s: float) -> None:
+    c = svg.c.fg
+    if kind == "trophy":
+        trophy(svg, x, y, s)
+    elif kind == "doc":
+        doc_icon(svg, x, y, s)
+    elif kind == "box":
+        svg.add(f'<g transform="translate({f(x)} {f(y)}) scale({f(s / 20)})"><rect x="2" y="4" width="16" height="12" fill="none" '
+                f'stroke="{c}" stroke-width="2"/><path d="M10 4v12" stroke="{c}" stroke-width="2"/></g>')
+    elif kind == "grid":
+        svg.add(f'<g transform="translate({f(x)} {f(y)}) scale({f(s / 20)})" fill="{c}"><rect x="2" y="2" width="7" height="7"/>'
+                f'<rect x="11" y="2" width="7" height="7"/><rect x="2" y="11" width="7" height="7"/>'
+                f'<rect x="11.5" y="11.5" width="6" height="6" fill="none" stroke="{c}" stroke-width="1.5"/></g>')
+    elif kind == "github":
+        svg.add(f'<g transform="translate({f(x)} {f(y)}) scale({f(s / 24)})" fill="{c}"><path d="{GITHUB_MARK}"/></g>')
+
+
+def heading(tier: Tier, theme: Theme, title: str, icon_kind: str, note: list[str] | None) -> tuple[str, float]:
     svg = Svg(tier, theme)
     size = tier.heading
-    base = 40 + size
-    HEAD_ICONS[icon](svg, 0, base - size * 0.5 - 10, 20)
+    base = 44 + size
+    head_icon(svg, icon_kind, 0, base - size * 0.5 - 10, 20)
     svg.text(30, base, title, size=size, weight=700)
-    if more:
-        svg.text(tier.width, base - 2, f"{more} →", color=theme.muted, anchor="end")
     rule = base + 12
+    alt = title
+    if note:
+        text = "".join(note)
+        alt += f"（{text}）"
+        if tier.name == "narrow":
+            # 狭い幅では見出しの下に置く
+            svg.hline(rule, strong=True)
+            lines = wrap(note, tier.base, tier.width)
+            for k, line in enumerate(lines):
+                svg.text(0, rule + 26 + k * 24, line, color=theme.muted)
+            h = rule + 26 + 24 * (len(lines) - 1) + 12
+            return svg.render(h, alt), h
+        svg.text(tier.width, base - 2, text, color=theme.muted, anchor="end")
     svg.hline(rule, strong=True)
-    alt = title + (f"（{more}）" if more else "")
     return svg.render(rule + 1, alt), rule + 1
 
 
 # ---------------------------------------------------------------------------
-# 図 3：主な実績の 1 行
+# 図 4：ハッカソン作品のカード
 # ---------------------------------------------------------------------------
 
-
-def award_row(tier: Tier, theme: Theme, a: dict) -> tuple[str, float]:
-    svg = Svg(tier, theme)
-    W = tier.width
-    size = tier.base
-    indent = 30
-    link = f"{a['work']} →"
-    lh = size * 1.6
-    if tier.name == "wide":
-        y = 32
-        trophy(svg, 0, y - 14, 16)
-        prize = "".join(a["prize"])
-        svg.add(
-            f'<text x="{indent}" y="{y}" font-size="{f(size)}"><tspan fill="{theme.muted}">{escape(a["contest"])}</tspan>'
-            f'<tspan dx="8" font-weight="600">{escape(prize)}</tspan></text>'
-        )
-        svg.text(W, y, link, color=theme.muted, anchor="end")
-        h = y + 19
-    else:
-        y = 30
-        trophy(svg, 0, y - 14, 16)
-        svg.text(indent, y, escape(a["contest"]), color=theme.muted)
-        svg.text(W, y, escape(link), color=theme.muted, anchor="end")
-        lines = wrap(a["prize"], size, W - indent, bold=True)
-        for k, line in enumerate(lines):
-            svg.text(indent, y + lh * (k + 1), escape(line), weight=600)
-        h = y + lh * len(lines) + 18
-    svg.hline(h - 1)
-    alt = f"{a['contest']} {''.join(a['prize'])}（{a['work']}）"
-    return svg.render(h, alt), h
+GAP = 16  # カードの下の空き（行と行の間）
+PAD = 18
 
 
-# ---------------------------------------------------------------------------
-# 図 4：代表作品の 1 行
-# ---------------------------------------------------------------------------
+def card_width(tier: Tier) -> float:
+    return tier.width * CARD_RATIO if tier.columns == 2 else tier.width
 
 
-def stamp(svg: Svg, x: float, y: float, w: dict) -> float:
-    """形態の札（1 マス＝1 人。2 マスでチーム）と時期。
+def card_frame(tier: Tier, col: int) -> tuple[float, float]:
+    """(画像の幅, カードの中身の幅)。2 列のときは列の間の空きの半分ずつを、内側に空ける。"""
+    full = card_width(tier)
+    return full, (full - CARD_GUTTER / 2 if tier.columns == 2 else full)
 
-    札の幅は等幅の英字だけから決め、時期の文字は 1 つの <text> に流して、端末の書体の差で間が空かないようにする。
-    """
-    c = svg.c
+
+def shift(svg: Svg, tier: Tier, col: int) -> None:
+    """右の列のカードは、空きの半分だけ右へずらす。"""
+    if tier.columns == 2 and col == 1:
+        svg.body = [f'<g transform="translate({f(CARD_GUTTER / 2)} 0)">'] + svg.body + ["</g>"]
+
+
+def tags(svg: Svg, x0: float, y: float, limit: float, items: list[str]) -> float:
+    """枠線だけの札を並べ、最後の行の下端を返す。"""
     size = svg.t.base
-    label = w["form"].upper()
-    lw = text_w(label, size, mono=True) + size * 0.1 * len(label)
-    bh = size + 10
-    by = y - size * 0.8 - 5
-    bw = 8 + 22 + lw + 8
-    svg.add(f'<rect x="{f(x + 0.5)}" y="{f(by + 0.5)}" width="{f(bw - 1)}" height="{f(bh - 1)}" fill="none" stroke="{c.line}"/>')
-    gy = by + bh / 2 - 3.5
-    svg.add(f'<rect x="{f(x + 8)}" y="{f(gy)}" width="7" height="7" fill="{c.fg}"/><rect x="{f(x + 17)}" y="{f(gy)}" width="7" height="7" fill="{c.fg}"/>')
-    svg.text(x + 30, y - 0.5, label, size=size, mono=True, spacing="0.1em", color=c.muted)
-    sy, sm = w["start"]
-    now = (
-        f'<tspan dx="8" fill="{c.muted}">→</tspan><tspan dx="8" class="now">●</tspan>'
-        f'<tspan dx="5" font-weight="600" letter-spacing="0.08em">NOW</tspan>'
-        if w["end"] is None else ""
-    )
-    svg.add(f'<text x="{f(x + bw + 14)}" y="{f(y)}" font-size="{f(size)}"><tspan font-weight="600">{sy}年{sm}月</tspan>{now}</text>')
-    return x + bw
+    th = size + 12
+    x = x0
+    for it in items:
+        tw = text_w(it, size) + 16
+        if x > x0 and x + tw > x0 + limit:
+            x = x0
+            y += th + 6
+        svg.add(f'<rect x="{f(x + 0.5)}" y="{f(y + 0.5)}" width="{f(tw - 1)}" height="{f(th - 1)}" fill="none" stroke="{svg.c.line}"/>')
+        svg.text(x + tw / 2, y + th / 2 + size * 0.36, it, color=svg.c.muted, anchor="middle")
+        x += tw + 6
+    return y + th
 
 
-NOW_CSS = """
-.now { animation: now 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
-@keyframes now { 50% { fill-opacity: 0.2; } }
-"""
-
-
-def work_row(tier: Tier, theme: Theme, w: dict) -> tuple[str, float]:
-    svg = Svg(tier, theme)
-    W = tier.width
+def work_card(tier: Tier, theme: Theme, w: dict, height: float | None = None, col: int = 0) -> tuple[str, float]:
+    full, cw = card_frame(tier, col)
+    svg = Svg(tier, theme, width=full)
     size = tier.base
     lh = size * 1.6
-    pad = 22
+    inner = cw - 2 * PAD
+
+    th = cw * 9 / 16
     img = base64.b64encode((SRC / w["thumb"]).read_bytes()).decode()
-    svg.css.append(NOW_CSS)
+    svg.add(f'<image x="0" y="0" width="{f(cw)}" height="{f(th)}" preserveAspectRatio="xMidYMid slice" href="data:image/jpeg;base64,{img}"/>')
 
-    if tier.name == "narrow":
-        tw, th = W, W * 9 / 16
-        tx, ty = 0, pad
-        x = 0
-        y = ty + th + 34
-        text_limit = W
-    else:
-        tw = 240 if tier.name == "wide" else 200
-        th = tw * 9 / 16
-        tx, ty = 0, pad
-        x = tw + 24
-        y = pad + tier.title - 2
-        text_limit = W - x
+    y = th + PAD + tier.title
+    svg.text(PAD, y, w["title"], size=tier.title, weight=700)
+    svg.text(cw - PAD, y, w.get("link_note", "GitHub") + " ↗", color=theme.muted, anchor="end")
+    y += lh + 2
 
-    svg.add(
-        f'<image x="{f(tx)}" y="{f(ty)}" width="{f(tw)}" height="{f(th)}" preserveAspectRatio="xMidYMid slice" '
-        f'href="data:image/jpeg;base64,{img}"/>'
-    )
-    svg.add(f'<rect x="{f(tx + 0.5)}" y="{f(ty + 0.5)}" width="{f(tw - 1)}" height="{f(th - 1)}" fill="none" stroke="{theme.line}"/>')
-
-    svg.text(x, y, escape(w["title"]), size=tier.title, weight=700)
-    svg.text(W, y, "→", color=theme.muted, anchor="end")
-    y += lh + 4
-    for line in wrap(w["summary"], size, text_limit - 4):
-        svg.text(x, y, escape(line))
+    # 受賞
+    trophy(svg, PAD, y - size * 0.86, size)
+    for k, line in enumerate(wrap(w["prize"], size, inner - 24, bold=True)):
+        svg.text(PAD + 24, y, line, weight=600)
         y += lh
+    for line in wrap(w["more"], size, inner - 24):
+        svg.text(PAD + 24, y, line, color=theme.muted)
+        y += lh
+    y += 6
+
+    # 概要
+    for line in wrap(w["summary"], size, inner):
+        svg.text(PAD, y, line)
+        y += lh
+
     # 担当
-    label_w = text_w("担当", size) + 10
-    role_lines = wrap(w["role"], size, text_limit - label_w - 4)
-    svg.text(x, y, "担当", color=theme.muted, weight=600)
-    for k, line in enumerate(role_lines):
-        svg.text(x + label_w, y + k * lh, escape(line), color=theme.muted)
-    y += lh * len(role_lines) + 8
-    stamp(svg, x, y, w)
-    bottom = max(ty + th, y + 8) + pad
-    svg.hline(bottom - 1)
-    alt = f"{w['title']}：{''.join(w['summary'])} 担当：{''.join(w['role'])}。{w['start'][0]}年{w['start'][1]}月〜・ハッカソンでのチーム開発"
-    return svg.render(bottom, alt), bottom
+    lw = text_w("担当", size) + 10
+    role = wrap(w["role"], size, inner - lw)
+    svg.text(PAD, y, "担当", color=theme.muted, weight=600)
+    for k, line in enumerate(role):
+        svg.text(PAD + lw, y + k * lh, line, color=theme.muted)
+    y += lh * len(role) + 4
+
+    # 執筆したドキュメント（いちばん打ち出す所なので帯で目立たせる）
+    lw = 30 + text_w("執筆", size, bold=True) + 12
+    docs = wrap(w["docs"], size, inner - lw - 10, bold=True)
+    band_top = y - size - 8
+    band_h = lh * len(docs) + 12
+    svg.add(f'<rect x="{PAD}" y="{f(band_top)}" width="{f(inner)}" height="{f(band_h)}" fill="{theme.surface}"/>')
+    svg.add(f'<rect x="{PAD}" y="{f(band_top)}" width="3" height="{f(band_h)}" fill="{theme.fg}"/>')
+    doc_icon(svg, PAD + 9, y - size * 0.9, size * 1.05)
+    svg.text(PAD + 30, y, "執筆", weight=700)
+    for k, line in enumerate(docs):
+        svg.text(PAD + lw, y + k * lh, line, weight=600)
+    y = band_top + band_h + 14
+
+    # 技術
+    bottom = tags(svg, PAD, y, inner, w["tech"]) + PAD
+    h = max(bottom, (height or 0) - GAP)
+    svg.add(f'<rect x="0.5" y="0.5" width="{f(cw - 1)}" height="{f(h - 1)}" fill="none" stroke="{theme.line}"/>')
+    shift(svg, tier, col)
+    alt = (f"{w['title']}：{''.join(w['prize'])}"
+           + (f"／{''.join(w['more'])}" if w["more"] else "")
+           + f"。{''.join(w['summary'])} 担当：{''.join(w['role'])}。執筆：{''.join(w['docs'])}。技術：{'、'.join(w['tech'])}")
+    return svg.render(h + GAP, alt), h + GAP
 
 
 # ---------------------------------------------------------------------------
-# 図 5：ほかの作品の 1 行
+# 図 5：個人開発のカード
 # ---------------------------------------------------------------------------
 
 
-def more_row(tier: Tier, theme: Theme, m: dict) -> tuple[str, float]:
-    svg = Svg(tier, theme)
-    W = tier.width
+def project_card(tier: Tier, theme: Theme, p: dict, height: float | None = None, col: int = 0) -> tuple[str, float]:
+    full, cw = card_frame(tier, col)
+    svg = Svg(tier, theme, width=full)
     size = tier.base
     lh = size * 1.6
-    y = 16 + size
-    if tier.name == "narrow":
-        svg.text(0, y, escape(m["title"]), size=size + 1, weight=700)
-        svg.text(W, y, "→", color=theme.muted, anchor="end")
+    inner = cw - 2 * PAD
+    y = PAD + size + 2
+    lang_w = text_w(p["lang"], size) + 16
+    title_lines = wrap(re.findall(r"[^_\-]+[_\-]?", p["title"]) or [p["title"]], size + 1, inner - lang_w - 8, bold=True)
+    for k, line in enumerate(title_lines):
+        svg.text(PAD, y + k * lh, line, size=size + 1, weight=700)
+    svg.text(cw - PAD, y, p["lang"], color=theme.muted, anchor="end")
+    y += lh * len(title_lines) + 2
+    for line in wrap(p["summary"], size, inner):
+        svg.text(PAD, y, line)
         y += lh
-        for line in wrap(m["summary"], size, W - 4):
-            svg.text(0, y, escape(line))
-            y += lh
-        ax = 0
-    else:
-        col = 190 if tier.name == "wide" else 160
-        svg.text(0, y, escape(m["title"]), size=size + 1, weight=700)
-        svg.text(W, y, "→", color=theme.muted, anchor="end")
-        for k, line in enumerate(wrap(m["summary"], size, W - col - 30)):
-            svg.text(col, y + k * lh, escape(line))
-        y += lh * max(1, len(wrap(m["summary"], size, W - col - 30)))
-        ax = col
-    if m.get("award_icon", True):
-        trophy(svg, ax, y - size * 0.85, size * 0.95, theme.muted)
-        svg.text(ax + size + 6, y, escape(m["award"]), color=theme.muted)
-    else:
-        svg.text(ax, y, escape(m["award"]), color=theme.muted)
-    h = y + 18
-    svg.hline(h - 1)
-    alt = f"{m['title']}：{''.join(m['summary'])}。{m['award']}"
-    return svg.render(h, alt), h
+    svg.add(f'<rect x="{PAD}" y="{f(y - size * 0.62)}" width="7" height="7" fill="{theme.fg}"/>')
+    svg.text(PAD + 14, y, p["note"], color=theme.muted)
+    bottom = y + PAD - 2
+    h = max(bottom, (height or 0) - GAP)
+    svg.add(f'<rect x="0.5" y="0.5" width="{f(cw - 1)}" height="{f(h - 1)}" fill="none" stroke="{theme.line}"/>')
+    shift(svg, tier, col)
+    return svg.render(h + GAP, f"{p['title']}（{p['lang']}）：{''.join(p['summary'])} {p['note']}"), h + GAP
 
 
 # ---------------------------------------------------------------------------
-# 図 6：技術
+# 図 6：技術スタック
 # ---------------------------------------------------------------------------
 
 
@@ -676,63 +522,32 @@ def skills(tier: Tier, theme: Theme) -> tuple[str, float]:
     W = tier.width
     size = tier.base
     tag_h = size + 14
-    gap = 6
     y = 18
     stacked = tier.name == "narrow"
-    col = 0 if stacked else (150 if tier.name == "wide" else 132)
+    col = 0 if stacked else (130 if tier.name == "wide" else 118)
     for k, (cat, items) in enumerate(SKILLS):
         if stacked:
-            svg.text(0, y + size, escape(cat), color=theme.muted, weight=600)
+            svg.text(0, y + size, cat, color=theme.muted, weight=600)
             y += size + 12
-            x0 = 0
         else:
-            svg.text(0, y + tag_h / 2 + size * 0.36, escape(cat), color=theme.muted, weight=600)
-            x0 = col
+            svg.text(0, y + tag_h / 2 + size * 0.36, cat, color=theme.muted, weight=600)
+        x0 = col
         x = x0
         row_y = y
         for it in items:
             tw = text_w(it, size) + 18
             if x > x0 and x + tw > W:
                 x = x0
-                row_y += tag_h + gap
+                row_y += tag_h + 6
             svg.add(f'<rect x="{f(x + 0.5)}" y="{f(row_y + 0.5)}" width="{f(tw - 1)}" height="{f(tag_h - 1)}" fill="none" stroke="{theme.line}"/>')
-            svg.text(x + tw / 2, row_y + tag_h / 2 + size * 0.36, escape(it), anchor="middle")
-            x += tw + gap
-        y = row_y + tag_h + 16
+            svg.text(x + tw / 2, row_y + tag_h / 2 + size * 0.36, it, anchor="middle")
+            x += tw + 6
+        y = row_y + tag_h + 14
         if k < len(SKILLS) - 1:
             svg.hline(y - 0.5)
-            y += 16
-    alt = "使ってきた技術：" + " ／ ".join(f"{c}：{'、'.join(i)}" for c, i in SKILLS)
+            y += 14
+    alt = "技術スタック：" + " ／ ".join(f"{c}：{'、'.join(i)}" for c, i in SKILLS)
     return svg.render(y + 2, alt), y + 2
-
-
-# ---------------------------------------------------------------------------
-# 図 7：締め
-# ---------------------------------------------------------------------------
-
-
-def footer(tier: Tier, theme: Theme) -> tuple[str, float]:
-    svg = Svg(tier, theme)
-    W = tier.width
-    floor = 64
-    svg.css.append(BLINK_CSS)
-    svg.css.append(
-        ".flag { transform-box: fill-box; transform-origin: left center; animation: wave 3.2s ease-in-out 2s infinite; }"
-        " @keyframes wave { 0%, 70%, 100% { transform: scaleX(1); } 80% { transform: scaleX(0.7); } 90% { transform: scaleX(1.05); } }"
-    )
-    bud_s = 1.4
-    buddy(svg, 0, floor, bud_s, item="flag")
-    svg.hline(floor, strong=True)
-    # 小さなロゴ
-    s = 2.2
-    vx, vy, _, _ = LOGO_VIEWBOX
-    paths = "".join(
-        f'<g transform="translate({f(lx)} 0)">' + "".join(f'<path d="{d}"/>' for d in ds) + "</g>" for _, lx, ds in LOGO
-    )
-    svg.add(f'<g transform="translate({f(-vx * s)} {f(floor + 22 - vy * s)}) scale({f(s)})" fill="{theme.fg}" stroke="{theme.fg}" stroke-width="0.14" stroke-linejoin="round">{paths}</g>')
-    svg.text(W, floor + 44, "ポートフォリオ 9me.dev →", anchor="end", weight=600)
-    h = floor + 56
-    return svg.render(h, "kume のポートフォリオ 9me.dev へ"), h
 
 
 # ---------------------------------------------------------------------------
@@ -740,95 +555,81 @@ def footer(tier: Tier, theme: Theme) -> tuple[str, float]:
 # ---------------------------------------------------------------------------
 
 
-def picture_set(name: str, alt: str) -> str:
-    out = []
-    for k, t in enumerate(TIERS):
-        a = escape(alt) if k == 0 else ""
-        out.append(
-            f'<picture><source media="{t.hide_media}" srcset="{REL}/hide.svg" width="0" height="0">'
-            f'<source media="(prefers-color-scheme: dark)" srcset="{REL}/{name}-{t.name}-dark.svg">'
-            f'<img src="{REL}/{name}-{t.name}-light.svg" width="100%" alt="{a}"></picture>'
-        )
-    return "".join(out)
-
-
 def build() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for old in OUT.glob("*.svg"):
-        old.unlink()
+        if not old.name.startswith("stats-"):
+            old.unlink()
     (OUT / "hide.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0"/>\n', encoding="utf-8")
 
     alts: dict[str, str] = {}
 
+    def write(name: str, t: Tier, th: Theme, svg: str) -> None:
+        (OUT / f"{name}-{t.name}-{th.name}.svg").write_text(svg, encoding="utf-8")
+        alts[name] = unescape(re.search(r'aria-label="([^"]*)"', svg).group(1))
+
     def emit(name: str, fn, *args) -> None:
         for t in TIERS:
             for th in THEMES:
-                svg, _ = fn(t, th, *args)
-                (OUT / f"{name}-{t.name}-{th.name}.svg").write_text(svg, encoding="utf-8")
-                alts[name] = re.search(r'aria-label="([^"]*)"', svg).group(1)
+                write(name, t, th, fn(t, th, *args)[0])
+
+    def emit_cards(prefix: str, fn, items: list[dict]) -> None:
+        """2 列の版では、同じ行の 2 枚の高さをそろえる。"""
+        for t in TIERS:
+            for th in THEMES:
+                for i in range(0, len(items), t.columns):
+                    row = items[i:i + t.columns]
+                    hmax = max(fn(t, th, it, None, c)[1] for c, it in enumerate(row))
+                    for c, it in enumerate(row):
+                        write(f"{prefix}-{it['id']}", t, th, fn(t, th, it, hmax, c)[0])
+
+    for slug, _, _, path in SOCIAL:
+        for th in THEMES:
+            (OUT / f"icon-{slug}-{th.name}.svg").write_text(icon(th, path), encoding="utf-8")
 
     emit("hero", hero)
-    emit("head-awards", heading, "主な実績", "trophy", "受賞・発表の一覧")
-    for k, a in enumerate(AWARDS):
-        emit(f"award-{k + 1}", award_row, a)
-    emit("head-works", heading, "代表作品", "box", "すべての作品")
-    for w in WORKS:
-        emit(f"work-{w['id']}", work_row, w)
-    emit("head-more", heading, "ほかの作品", "flag", None)
-    for m in MORE:
-        emit(f"more-{m['id']}", more_row, m)
-    emit("head-skills", heading, "使ってきた技術", "paper", None)
+    emit("head-works", heading, "ハッカソン作品", "trophy", ["すべての作品で", "README・仕様書を", "執筆"])
+    emit_cards("work", work_card, WORKS)
+    emit("head-projects", heading, "個人開発", "box", None)
+    emit_cards("project", project_card, PROJECTS)
+    emit("head-skills", heading, "技術スタック", "grid", None)
     emit("skills", skills)
-    emit("footer", footer)
+    emit("head-stats", heading, "GitHub での活動", "github", None)
+    check()
 
-    from html import unescape
+    half = {"narrow": "100%", "mid": f"{CARD_RATIO * 100:g}%", "wide": f"{CARD_RATIO * 100:g}%"}
 
-    def pic(name: str) -> str:
-        return picture_set(name, unescape(alts[name]))
+    def card(name: str, href: str) -> str:
+        return f'<a href="{href}">{picture_set(name, alts[name], half)}</a>'
 
-    def linked(name: str, href: str) -> str:
-        return f'<a href="{href}">{pic(name)}</a>'
-
-    social = " ・ ".join(f'<a href="{u}">{escape(n)}</a>' for n, u in SOCIAL)
+    icons = "&nbsp;&nbsp;&nbsp;".join(
+        f'<a href="{url}"><picture><source media="(prefers-color-scheme: dark)" srcset="{REL}/icon-{slug}-dark.svg">'
+        f'<img src="{REL}/icon-{slug}-light.svg" width="{icon_width(path)}" height="{ICON_SIZE}" alt="{escape(label)}"></picture></a>'
+        for slug, label, url, path in SOCIAL
+    )
+    stats_alt = "GitHub での活動（過去1年のコントリビューション、公開リポジトリ、よく使う言語）"
     parts = [
         "<!-- このファイルは scripts/readme/build.py が生成する。直接編集しない。 -->",
         "",
-        f"<p>{pic('hero')}</p>",
+        f"<p>{picture_set('hero', alts['hero'])}</p>",
         "",
-        f"<p>{social}</p>",
+        f"<p>{icons}</p>",
         "",
-        "<p>" + "<br>".join(
-            [linked("head-awards", f"{SITE}/about#awards")]
-            + [linked(f"award-{k + 1}", a["href"]) for k, a in enumerate(AWARDS)]
-        ) + "</p>",
+        f"<p>{picture_set('head-works', alts['head-works'])}</p>",
         "",
-        "<p>" + "<br>".join(
-            [linked("head-works", f"{SITE}/works")] + [linked(f"work-{w['id']}", w["href"]) for w in WORKS]
-        ) + "</p>",
+        "<p>" + "".join(card(f"work-{w['id']}", w["href"]) for w in WORKS) + "</p>",
         "",
-        "<p>" + "<br>".join([pic("head-more")] + [linked(f"more-{m['id']}", m["href"]) for m in MORE]) + "</p>",
+        f"<p>{picture_set('head-projects', alts['head-projects'])}</p>",
         "",
-        "<p>" + "<br>".join([pic("head-skills"), pic("skills")]) + "</p>",
+        "<p>" + "".join(card(f"project-{p['id']}", p["href"]) for p in PROJECTS) + "</p>",
         "",
-        f"<p>{linked('footer', f'{SITE}/home')}</p>",
+        "<p>" + "<br>".join([picture_set("head-skills", alts["head-skills"]), picture_set("skills", alts["skills"])]) + "</p>",
+        "",
+        "<p>" + "<br>".join([picture_set("head-stats", alts["head-stats"]), picture_set("stats", stats_alt)]) + "</p>",
         "",
     ]
     (ROOT / "README.md").write_text("\n".join(parts), encoding="utf-8")
-    check()
     print(f"wrote {len(list(OUT.glob('*.svg')))} svg files and README.md")
-
-
-def check() -> None:
-    """どの版も、いちばん縮んだときに文字が MIN_TEXT 以上になるかを確かめる。"""
-    bad = []
-    for t in TIERS:
-        scale = min(1.0, MIN_COLUMN[t.name] / t.width)
-        for p in OUT.glob(f"*-{t.name}-*.svg"):
-            sizes = [float(v) for v in re.findall(r'font-size="([0-9.]+)"', p.read_text(encoding="utf-8"))]
-            if sizes and min(sizes) * scale < MIN_TEXT:
-                bad.append(f"{p.name}: {min(sizes)}px x {scale:.3f} = {min(sizes) * scale:.2f}px")
-    if bad:
-        raise SystemExit("文字が小さすぎる:\n" + "\n".join(bad))
 
 
 if __name__ == "__main__":
