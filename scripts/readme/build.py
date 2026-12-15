@@ -4,7 +4,7 @@
 
 - 見た目の方向性は 9me.dev（白黒・細い罫線・正方形グリッドのロゴ・眼鏡）にそろえる。内容は GitHub の入口として組む。
 - リンク先は各作品の GitHub リポジトリ（非公開の Screact は大学の記事）。ポートフォリオへは冒頭の案内から誘導する。
-- すべての図に「ライト・ダーク × 本文欄の幅 3 段階」の 6 枚を用意し、<picture> で 1 枚だけ出す。
+- すべての図に「ライト・ダーク × 本文欄の幅 4 段階」の 8 枚を用意し、<picture> で 1 枚だけ出す。
 - GitHub の活動の図（stats-*.svg）は stats.py が毎日作る。このスクリプトは消さない。
 - SVG は手で直さず、このスクリプトを直してから書き出す。
 """
@@ -256,17 +256,20 @@ def logo_group(theme: Theme, x: float, y: float, s: float, animate: list[str] | 
 def hero(tier: Tier, theme: Theme) -> tuple[str, float]:
     svg = Svg(tier, theme)
     W = tier.width
-    if tier.name == "wide":
+    if tier.kind == "wide":
         logo_s, aff_size, aff_y, intro_y = 6.2, 21, 150, 182
         g_w, g_x, g_y = 210, W - 230, 14
         limit = W
-    elif tier.name == "mid":
+    elif tier.kind == "mid":
         logo_s, aff_size, aff_y, intro_y = 5.2, 20, 132, 162
         g_w, g_x, g_y = 160, W - 172, 16
         limit = W
     else:
         logo_s, aff_size, aff_y, intro_y = 4.4, 18, 118, 146
         g_w, g_x, g_y = 98, W - 100, 18
+        if W < 340:  # xs：ロゴと眼鏡が重ならないよう、どちらも少し小さくする
+            logo_s, aff_y, intro_y = 3.9, 110, 138
+            g_w, g_x, g_y = 80, W - 82, 22
         limit = W
     svg.add(logo_group(theme, 0, 18, logo_s, animate=svg.css))
     svg.text(0, aff_y, AFFILIATION, size=aff_size, weight=600)
@@ -326,13 +329,13 @@ def banner(tier: Tier, theme: Theme) -> tuple[str, float]:
     svg = Svg(tier, theme)
     W = tier.width
     size = tier.base
-    pad = 18 if tier.name != "narrow" else 14
+    pad = 18 if tier.kind != "narrow" else 14
     (gx0, gy0, gw, gh), parts = glasses_parts()
     # 狭い幅では眼鏡を省き、文の幅を確保する
-    g_w = 64 if tier.name != "narrow" else 0
+    g_w = 64 if tier.kind != "narrow" else 0
     gs = g_w / gw
     tx = pad + g_w + 18 if g_w else pad + 4
-    btn = 44 if tier.name != "narrow" else 36
+    btn = 44 if tier.kind != "narrow" else 36
     note = wrap(PORTFOLIO_NOTE, size, W - tx - btn - pad * 2)
     title = tier.title + 2
     h = max(pad * 2 + title + 10 + 24 * len(note), btn + pad * 2)
@@ -415,7 +418,7 @@ def heading(tier: Tier, theme: Theme, title: str, icon_kind: str, note: list[str
     if note:
         text = "".join(note)
         alt += f"（{text}）"
-        if tier.name == "narrow":
+        if tier.kind == "narrow":
             # 狭い幅では見出しの下に置く
             svg.hline(rule, strong=True)
             lines = wrap(note, tier.base, tier.width)
@@ -482,20 +485,20 @@ THUMB_W = {"narrow": 72, "mid": 144, "wide": 128}
 
 def work_card(tier: Tier, theme: Theme, w: dict, height: float | None = None, col: int = 0) -> tuple[str, float]:
     """9me.dev の作品一覧の行と同じ組み方：左に小さなサムネイル、右に名前・概要・受賞。行の下に罫線。"""
-    ncol = WORK_COLUMNS[tier.name]
+    ncol = WORK_COLUMNS[tier.kind]
     full, cw = card_frame(tier, col, ncol, ROW_GUTTER)
     svg = Svg(tier, theme, width=full)
     size = tier.base
     lh = size * 1.6
     top = 20
 
-    tw = THUMB_W[tier.name]
+    tw = THUMB_W[tier.kind]
     th = tw * 9 / 16
     img = base64.b64encode((SRC / w["thumb"]).read_bytes()).decode()
     svg.add(f'<image x="0" y="{top}" width="{tw}" height="{f(th)}" preserveAspectRatio="xMidYMid slice" href="data:image/jpeg;base64,{img}"/>')
     svg.add(f'<rect x="0.5" y="{top + 0.5}" width="{tw - 1}" height="{f(th - 1)}" fill="none" stroke="{theme.line}"/>')
 
-    x = tw + (12 if tier.name == "narrow" else 18)
+    x = tw + (12 if tier.kind == "narrow" else 18)
     inner = cw - x
     y = top + tier.title * 0.82
     svg.add(f'<text x="{f(x)}" y="{f(y)}" font-size="{f(tier.title)}" font-weight="700">{escape(w["title"])}'
@@ -559,8 +562,8 @@ def skills(tier: Tier, theme: Theme) -> tuple[str, float]:
     size = tier.base
     tag_h = size + 14
     y = 18
-    stacked = tier.name == "narrow"
-    col = 0 if stacked else (130 if tier.name == "wide" else 118)
+    stacked = tier.kind == "narrow"
+    col = 0 if stacked else (130 if tier.kind == "wide" else 118)
     for k, (cat, items) in enumerate(SKILLS):
         if stacked:
             svg.text(0, y + size, cat, color=theme.muted, weight=600)
@@ -612,7 +615,7 @@ def build() -> None:
     def emit_cards(prefix: str, fn, items: list[dict], cols: dict[str, int] | None = None) -> None:
         """2 列の版では、同じ行の 2 枚の高さをそろえる。"""
         for t in TIERS:
-            n = cols[t.name] if cols else t.columns
+            n = cols[t.kind] if cols else t.columns
             for th in THEMES:
                 for i in range(0, len(items), n):
                     row = items[i:i + n]

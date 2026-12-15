@@ -17,13 +17,15 @@ REL = "assets/readme"
 #
 # プロフィール画面の README 欄の幅は、画面の幅（スクロールバー込み）に対して次のとおり（2026-12-15 に Chrome で実測）。
 #   〜767px : 画面幅 − 97     768〜1011px : 画面幅 − 385     1012px〜 : 画面幅 − 449（上限 846）
-# 本文欄 500px 未満を narrow、500〜719px を mid、720px 以上を wide とし、画面の幅に直したのが下の条件。
+# 本文欄 340px 未満を xs、340〜499px を narrow、500〜719px を mid、720px 以上を wide とし、画面の幅に直したのが下の条件。
+# xs と narrow は同じ並べ方（kind）で、描く幅だけが違う。1 枚で広い範囲を受け持つと、文字が小さくも大きくもなりすぎるため。
 # ---------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
 class Tier:
     name: str
+    kind: str  # 並べ方の系統（narrow・mid・wide）
     width: int
     hide_media: str  # この版を使わない画面の幅
     base: float  # 本文の文字（いちばん縮んでも 12.5px 以上になる大きさ）
@@ -33,13 +35,14 @@ class Tier:
 
 
 TIERS = [
-    Tier("narrow", 340, "(min-width: 597px) and (max-width: 767px), (min-width: 885px)", 15.5, 18, 20, 1),
-    Tier("mid", 620, "(max-width: 596px), (min-width: 768px) and (max-width: 884px), (min-width: 1169px)", 15.6, 19, 21, 2),
-    Tier("wide", 846, "(max-width: 1168px)", 15, 19, 22, 2),
+    Tier("xs", "narrow", 300, "(min-width: 437px)", 15.8, 18, 20, 1),
+    Tier("narrow", "narrow", 420, "(max-width: 436px), (min-width: 597px) and (max-width: 767px), (min-width: 885px)", 15.5, 18, 20, 1),
+    Tier("mid", "mid", 620, "(max-width: 596px), (min-width: 768px) and (max-width: 884px), (min-width: 1169px)", 15.6, 19, 21, 2),
+    Tier("wide", "wide", 846, "(max-width: 1168px)", 15, 19, 22, 2),
 ]
 
-# 各版がいちばん縮むときの本文欄の幅（narrow は幅 360px のスマホでスクロールバーなし：360 − 81）
-MIN_COLUMN = {"narrow": 279, "mid": 500, "wide": 720}
+# 各版がいちばん縮むときの本文欄の幅（xs は幅 320px のスマホでスクロールバーなし：320 − 81）
+MIN_COLUMN = {"xs": 239, "narrow": 340, "mid": 500, "wide": 720}
 MIN_TEXT = 12.5
 
 # 2 列のカードは本文欄の 49.9% ずつ、空白を挟まずに並べる（丸めで次の行に落ちないよう合計 99.8%）。
@@ -173,7 +176,7 @@ def picture_set(name: str, alt: str, widths: dict[str, str] | None = None) -> st
     out = []
     for k, t in enumerate(TIERS):
         a = escape(alt) if k == 0 else ""
-        w = (widths or {}).get(t.name, "100%")
+        w = (widths or {}).get(t.kind, "100%")
         out.append(
             f'<picture><source media="{t.hide_media}" srcset="{REL}/hide.svg" width="0" height="0">'
             f'<source media="(prefers-color-scheme: dark)" srcset="{REL}/{name}-{t.name}-dark.svg">'

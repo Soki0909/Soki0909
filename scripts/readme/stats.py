@@ -82,14 +82,14 @@ def render(tier: Tier, theme: Theme, d: dict) -> str:
     svg = Svg(tier, theme)
     W = tier.width
     size = tier.base
-    big = 30 if tier.name != "narrow" else 26
+    big = 30 if tier.kind != "narrow" else 26
     nums = [
         ("コントリビューション", "過去1年・公開分", d["contributions"]),
         ("コミット", "過去1年・公開分", d["commits"]),
         ("公開リポジトリ", "フォークを除く", d["repos"]),
     ]
     y = 22
-    if tier.name == "narrow":
+    if tier.kind == "narrow":
         for label, sub, v in nums:
             svg.text(0, y + big * 0.8, label, color=theme.muted, weight=600)
             svg.text(0, y + big * 0.8 + 22, sub, color=theme.muted)
@@ -110,7 +110,7 @@ def render(tier: Tier, theme: Theme, d: dict) -> str:
 
     svg.text(0, y + size, "よく使う言語", weight=600)
     note = "コミットした公開リポジトリのコード量"
-    if tier.name == "narrow":
+    if tier.kind == "narrow":
         svg.text(0, y + size + 24, note, color=theme.muted)
         y += 24
     else:
@@ -127,7 +127,7 @@ def render(tier: Tier, theme: Theme, d: dict) -> str:
     y += bar_h + 14
 
     # 凡例
-    cols = 3 if tier.name == "wide" else 2
+    cols = 3 if tier.kind == "wide" else (1 if tier.width < 340 else 2)  # xs は凡例が詰まるので 1 列
     cw = W / cols
     for k, (name, p) in enumerate(d["langs"]):
         cx = (k % cols) * cw
