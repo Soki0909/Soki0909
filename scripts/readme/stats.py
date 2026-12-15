@@ -21,7 +21,11 @@ query($login: String!) {
   user(login: $login) {
     contributionsCollection {
       contributionCalendar { totalContributions }
-      totalCommitContributions
+      restrictedContributionsCount
+      commitContributionsByRepository(maxRepositories: 100) {
+        repository { isPrivate }
+        contributions { totalCount }
+      }
     }
     repositories(ownerAffiliations: OWNER, isFork: false, privacy: PUBLIC, first: 100) {
       totalCount
@@ -61,9 +65,14 @@ def fetch() -> dict:
     rest = 1 - sum(p for _, p in top)
     if rest > 0.005:
         top.append(("その他", rest))
+    # 非公開の活動は数えない（トークンの持ち主によって非公開分が含まれるため、公開分だけに絞る）
+    cc = u["contributionsCollection"]
+    public_commits = sum(
+        r["contributions"]["totalCount"] for r in cc["commitContributionsByRepository"] if not r["repository"]["isPrivate"]
+    )
     return {
-        "contributions": u["contributionsCollection"]["contributionCalendar"]["totalContributions"],
-        "commits": u["contributionsCollection"]["totalCommitContributions"],
+        "contributions": cc["contributionCalendar"]["totalContributions"] - cc["restrictedContributionsCount"],
+        "commits": public_commits,
         "repos": u["repositories"]["totalCount"],
         "langs": top,
     }
@@ -75,8 +84,8 @@ def render(tier: Tier, theme: Theme, d: dict) -> str:
     size = tier.base
     big = 30 if tier.name != "narrow" else 26
     nums = [
-        ("コントリビューション", "過去1年", d["contributions"]),
-        ("コミット", "過去1年", d["commits"]),
+        ("コントリビューション", "過去1年・公開分", d["contributions"]),
+        ("コミット", "過去1年・公開分", d["commits"]),
         ("公開リポジトリ", "フォークを除く", d["repos"]),
     ]
     y = 22

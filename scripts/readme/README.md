@@ -8,7 +8,7 @@ GITHUB_TOKEN=$(gh auth token) python scripts/readme/stats.py  # GitHub での活
 ```
 
 - 掲載内容（作品・個人開発・技術）は `build.py` の先頭にあります。事実を足しません。
-- GitHub での活動の図（`stats-*.svg`）は、`.github/workflows/update-stats.yml` が毎日 `stats.py` で作り直します。
+- GitHub での活動の図（`stats-*.svg`）は、`.github/workflows/update-stats.yml` が毎日 `stats.py` で作り直します。数えるのは公開の活動だけです。
 
 ## 考え方
 
