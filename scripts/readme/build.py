@@ -435,6 +435,11 @@ def heading(tier: Tier, theme: Theme, title: str, icon_kind: str, note: list[str
 # 図 5：ハッカソン作品の行
 # ---------------------------------------------------------------------------
 
+# 見出しで切り替える節（<details name>）。開閉の三角（約 15px）の右に見出しを収める幅。
+# 各版がいちばん縮んだ本文欄（xs 239px・mid 500px・wide 720px）でも折り返さない値にする
+SECTION_GROUP = "overview"
+SUMMARY_WIDTHS = {"narrow": "93%", "mid": "96.5%", "wide": "97.5%"}
+
 GAP = 16  # カードの下の空き（行と行の間）
 PAD = 18
 
@@ -645,6 +650,21 @@ def build() -> None:
 
     work_w = {k: ("100%" if n == 1 else half[k]) for k, n in WORK_COLUMNS.items()}
 
+    def section(head: str, body: str, is_open: bool = False) -> str:
+        """見出しを押すと開く節。同じ name の節は 1 つしか開かないので、見出しがタブの代わりになる。
+
+        SVG は <img> として読み込まれ、クリックも hover も届かない。そこで開閉は <details> に任せる。
+        見出しは <picture> で置く（素の <img> だと GitHub が画像へのリンクで包み、押すと画像が開くため）。
+        先頭に開閉の三角（約 15px）が並ぶので、そのぶん見出しを縮めて同じ行に収める。
+        """
+        opened = " open" if is_open else ""
+        return "\n".join([
+            f'<details name="{SECTION_GROUP}"{opened}>',
+            f"<summary>{picture_set(head, alts[head], SUMMARY_WIDTHS)}</summary>",
+            f"<p>{body}</p>",
+            "</details>",
+        ])
+
     icons = "&nbsp;&nbsp;&nbsp;".join(
         f'<a href="{url}"><picture><source media="(prefers-color-scheme: dark)" srcset="{REL}/icon-{slug}-dark.svg">'
         f'<img src="{REL}/icon-{slug}-light.svg" width="{icon_width(path)}" height="{ICON_SIZE}" alt="{escape(label)}"></picture></a>'
@@ -660,15 +680,11 @@ def build() -> None:
         "",
         f'<p><a href="{PORTFOLIO}">{picture_set("portfolio", alts["portfolio"])}</a></p>',
         "",
-        f"<p>{picture_set('head-works', alts['head-works'])}</p>",
+        section("head-works", "".join(card(f"work-{w['id']}", w["href"], work_w) for w in WORKS), is_open=True),
         "",
-        "<p>" + "".join(card(f"work-{w['id']}", w["href"], work_w) for w in WORKS) + "</p>",
+        section("head-projects", "".join(card(f"project-{p['id']}", p["href"]) for p in PROJECTS)),
         "",
-        f"<p>{picture_set('head-projects', alts['head-projects'])}</p>",
-        "",
-        "<p>" + "".join(card(f"project-{p['id']}", p["href"]) for p in PROJECTS) + "</p>",
-        "",
-        "<p>" + "<br>".join([picture_set("head-skills", alts["head-skills"]), picture_set("skills", alts["skills"])]) + "</p>",
+        section("head-skills", picture_set("skills", alts["skills"])),
         "",
         "<p>" + "<br>".join([picture_set("head-stats", alts["head-stats"]), picture_set("stats", stats_alt)]) + "</p>",
         "",
