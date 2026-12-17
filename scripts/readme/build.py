@@ -418,15 +418,17 @@ def heading(tier: Tier, theme: Theme, title: str, icon_kind: str, note: list[str
     if note:
         text = "".join(note)
         alt += f"（{text}）"
+        # 見出しは開閉の三角のぶん縮めて置くので、添え書きはその分だけ大きく描く
+        note_size = tier.base / SUMMARY_RATIO[tier.kind]
         if tier.kind == "narrow":
             # 狭い幅では見出しの下に置く
             svg.hline(rule, strong=True)
-            lines = wrap(note, tier.base, tier.width)
+            lines = wrap(note, note_size, tier.width)
             for k, line in enumerate(lines):
-                svg.text(0, rule + 26 + k * 24, line, color=theme.muted)
+                svg.text(0, rule + 26 + k * 24, line, size=note_size, color=theme.muted)
             h = rule + 26 + 24 * (len(lines) - 1) + 12
             return svg.render(h, alt), h
-        svg.text(tier.width, base - 2, text, color=theme.muted, anchor="end")
+        svg.text(tier.width, base - 2, text, size=note_size, color=theme.muted, anchor="end")
     svg.hline(rule, strong=True)
     return svg.render(rule + 1, alt), rule + 1
 
@@ -442,7 +444,9 @@ def heading(tier: Tier, theme: Theme, title: str, icon_kind: str, note: list[str
 SECTION_GROUP: str | None = None
 # 開閉の三角（約 15px）の右に見出しを収める幅。
 # 各版がいちばん縮んだ本文欄（xs 239px・mid 500px・wide 720px）でも折り返さない値にする
-SUMMARY_WIDTHS = {"narrow": "93%", "mid": "96.5%", "wide": "97.5%"}
+SUMMARY_RATIO = {"narrow": 0.93, "mid": 0.965, "wide": 0.975}
+SUMMARY_WIDTHS = {k: f"{v * 100:g}%" for k, v in SUMMARY_RATIO.items()}
+SUMMARY_HEADS = ["head-works", "head-projects", "head-skills"]
 
 GAP = 16  # カードの下の空き（行と行の間）
 PAD = 18
@@ -645,7 +649,7 @@ def build() -> None:
     emit("head-skills", heading, "技術スタック", "grid", None)
     emit("skills", skills)
     emit("head-stats", heading, "GitHub での活動", "github", None)
-    check()
+    check(shrink={name: SUMMARY_RATIO for name in SUMMARY_HEADS})
 
     half = {"narrow": "100%", "mid": f"{CARD_RATIO * 100:g}%", "wide": f"{CARD_RATIO * 100:g}%"}
 

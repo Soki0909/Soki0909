@@ -185,14 +185,19 @@ def picture_set(name: str, alt: str, widths: dict[str, str] | None = None) -> st
     return "".join(out)
 
 
-def check(names: list[str] | None = None) -> None:
-    """どの版も、いちばん縮んだときに文字が MIN_TEXT 以上になるかを確かめる。"""
+def check(names: list[str] | None = None, shrink: dict[str, dict[str, float]] | None = None) -> None:
+    """どの版も、いちばん縮んだときに文字が MIN_TEXT 以上になるかを確かめる。
+
+    shrink には、本文欄の幅より狭く置く図の名前と、版の系統（kind）ごとの幅の割合を渡す。
+    """
     bad = []
     for t in TIERS:
-        scale = min(1.0, MIN_COLUMN[t.name] / t.width)
+        base_scale = min(1.0, MIN_COLUMN[t.name] / t.width)
         for p in OUT.glob(f"*-{t.name}-*.svg"):
             if names and not any(p.name.startswith(n + "-") for n in names):
                 continue
+            ratio = next((r[t.kind] for n, r in (shrink or {}).items() if p.name.startswith(n + "-")), 1.0)
+            scale = base_scale * ratio
             sizes = [float(v) for v in re.findall(r'font-size="([0-9.]+)"', p.read_text(encoding="utf-8"))]
             if sizes and min(sizes) * scale < MIN_TEXT:
                 bad.append(f"{p.name}: {min(sizes)}px x {scale:.3f} = {min(sizes) * scale:.2f}px")
