@@ -435,9 +435,13 @@ def heading(tier: Tier, theme: Theme, title: str, icon_kind: str, note: list[str
 # 図 5：ハッカソン作品の行
 # ---------------------------------------------------------------------------
 
-# 見出しで切り替える節（<details name>）。開閉の三角（約 15px）の右に見出しを収める幅。
+# 見出しを押して開閉する節（<details>）。
+# SECTION_GROUP に名前を入れると、同じ名前の節は 1 つしか開かなくなり、見出しがタブの代わりになる。
+# ただし上の節が閉じるぶんページが縮み、押した見出しが画面の上へ消える（2026-12-17 に約 1000px 跳ぶのを確認）。
+# そのため既定では使わず、節ごとに独立して開閉する。
+SECTION_GROUP: str | None = None
+# 開閉の三角（約 15px）の右に見出しを収める幅。
 # 各版がいちばん縮んだ本文欄（xs 239px・mid 500px・wide 720px）でも折り返さない値にする
-SECTION_GROUP = "overview"
 SUMMARY_WIDTHS = {"narrow": "93%", "mid": "96.5%", "wide": "97.5%"}
 
 GAP = 16  # カードの下の空き（行と行の間）
@@ -651,15 +655,15 @@ def build() -> None:
     work_w = {k: ("100%" if n == 1 else half[k]) for k, n in WORK_COLUMNS.items()}
 
     def section(head: str, body: str, is_open: bool = False) -> str:
-        """見出しを押すと開く節。同じ name の節は 1 つしか開かないので、見出しがタブの代わりになる。
+        """見出しを押すと開閉する節。
 
         SVG は <img> として読み込まれ、クリックも hover も届かない。そこで開閉は <details> に任せる。
         見出しは <picture> で置く（素の <img> だと GitHub が画像へのリンクで包み、押すと画像が開くため）。
         先頭に開閉の三角（約 15px）が並ぶので、そのぶん見出しを縮めて同じ行に収める。
         """
-        opened = " open" if is_open else ""
+        attrs = (f' name="{SECTION_GROUP}"' if SECTION_GROUP else "") + (" open" if is_open else "")
         return "\n".join([
-            f'<details name="{SECTION_GROUP}"{opened}>',
+            f"<details{attrs}>",
             f"<summary>{picture_set(head, alts[head], SUMMARY_WIDTHS)}</summary>",
             f"<p>{body}</p>",
             "</details>",
