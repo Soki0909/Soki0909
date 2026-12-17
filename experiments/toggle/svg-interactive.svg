@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="120" viewBox="0 0 420 120">
+<style>
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif;font-size:14px}
+#h:hover{fill:#1f883d} #f:focus{fill:#1f883d} #t:target{fill:#1f883d}
+#chk:checked + span{color:#1f883d}
+</style>
+<rect width="420" height="120" fill="#fff" stroke="#d0d7de"/>
+<rect id="h" x="10" y="10" width="90" height="40" fill="#999"/><text x="14" y="70">:hover</text>
+<rect id="f" tabindex="0" x="110" y="10" width="90" height="40" fill="#999"/><text x="114" y="70">:focus</text>
+<a href="#t"><rect id="t" x="210" y="10" width="90" height="40" fill="#999"/></a><text x="214" y="70">:target/a</text>
+<rect x="310" y="10" width="90" height="40" fill="#999"><animate attributeName="fill" to="#1f883d" begin="click" dur="0.1s" fill="freeze"/></rect><text x="314" y="70">SMIL click</text>
+<foreignObject x="10" y="85" width="400" height="30"><div xmlns="http://www.w3.org/1999/xhtml" style="font:14px sans-serif"><label><input id="chk" type="checkbox"/><span> foreignObject checkbox</span></label></div></foreignObject>
+</svg>
