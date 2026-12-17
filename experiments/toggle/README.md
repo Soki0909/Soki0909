@@ -42,3 +42,22 @@
 ## 7. 時間で切り替え（CSS アニメーション）
 
 <img src="carousel.svg" width="420" alt="時間で切り替わる図">
+
+## 8. 開閉の三角の位置（img の align）
+
+<details>
+<summary><picture><img src="../../assets/readme/head-projects-wide-light.svg" width="96%" alt="align なし"></picture></summary>
+中身
+</details>
+<details>
+<summary><picture><img src="../../assets/readme/head-projects-wide-light.svg" width="96%" align="top" alt="align=top"></picture></summary>
+中身
+</details>
+<details>
+<summary><picture><img src="../../assets/readme/head-projects-wide-light.svg" width="96%" align="middle" alt="align=middle"></picture></summary>
+中身
+</details>
+<details>
+<summary><picture><img src="../../assets/readme/head-projects-wide-light.svg" width="96%" align="absmiddle" alt="align=absmiddle"></picture></summary>
+中身
+</details>
