@@ -2,8 +2,8 @@ name: Update GitHub activity
 
 on:
   schedule:
-    # 毎日 JST 12:00 (UTC 03:00) に実行
-    - cron: "0 3 * * *"
+    # 毎日 JST 0:17 (UTC 15:17) に実行。毎時 0 分は混んで遅れやすいので外す
+    - cron: "17 15 * * *"
   workflow_dispatch: # 手動実行も可能
 
 jobs:

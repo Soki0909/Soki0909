@@ -650,7 +650,7 @@ def build() -> None:
         f'<img src="{REL}/icon-{slug}-light.svg" width="{icon_width(path)}" height="{ICON_SIZE}" alt="{escape(label)}"></picture></a>'
         for slug, label, url, path in SOCIAL
     )
-    stats_alt = "GitHub での活動（過去1年のコントリビューション、公開リポジトリ、よく使う言語）"
+    stats_alt = "GitHub での活動（連続コントリビューション、過去1年のコントリビューション・コミット・プルリクエスト、公開リポジトリ、直近31日の日別の数）"
     parts = [
         "<!-- このファイルは scripts/readme/build.py が生成する。直接編集しない。 -->",
         "",
