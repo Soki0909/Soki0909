@@ -1,4 +1,4 @@
-"""プロフィール README の図（SVG）と README.md、文字だけの README-text.md を生成する。
+"""プロフィール README の図（SVG）と README.md、README-text.md を生成する。
 
     python scripts/readme/build.py
 
@@ -624,7 +624,7 @@ def head_tag(level: int, name: str, title: str, alt: str) -> str:
 
 
 def text_readme() -> str:
-    """文字だけの README。README.md と同じ内容を同じデータから書く。
+    """README-text.md。README.md と同じ内容を、画像なしの Markdown で同じデータから書く。
 
     GitHub の活動は毎日変わるので数値を書かず、図が示すものと見られる場所を書く（毎日の更新は図だけでよい）。
     """
@@ -735,7 +735,7 @@ def build() -> None:
         "",
         head_tag(1, "hero", "kume", alts["hero"]),
         "",
-        f'<p>{icons}&nbsp;&nbsp;&nbsp;<a href="README-text.md">文字だけで読む</a></p>',
+        f'<p>{icons}</p>',
         "",
         f'<p><a href="{PORTFOLIO}">{picture_set("portfolio", alts["portfolio"])}</a></p>',
         "",

@@ -3,7 +3,7 @@
 `README.md`・`README-text.md`・`assets/readme/*.svg` はスクリプトが生成します。直接は編集しません。
 
 ```sh
-python scripts/readme/build.py                              # README（図の版と文字だけの版）と図
+python scripts/readme/build.py                              # README.md・README-text.md と図
 GITHUB_TOKEN=$(gh auth token) python scripts/readme/stats.py  # GitHub での活動の図
 ```
 
@@ -28,7 +28,7 @@ GITHUB_TOKEN=$(gh auth token) python scripts/readme/stats.py  # GitHub での活
 - **見出しは本物の見出しタグに入れる。** 冒頭は h1、各節は h2 です。GitHub が h1・h2 の下に罫線を引くので、図には見出しの罫線を描きません（二重になるため）。GitHub の目次は画像の alt を見ないので、画面にも読み上げにも出ない `<rp>` に見出しの文字を入れて、目次の名前にします。
 - **alt は PC 版（wide）の画像にだけ付ける。** 使わない版は大きさ 0 で、画像が読めないときも代わりの文字が出ません。ほかの版は `alt=""` にして、読み上げの重複を避けます。
 - **カーソルは、ひとことを打ち終えてから出す。** 先に出すと、まだ文字のない文末にカーソルだけが浮くためです。
-- **文字だけの版（`README-text.md`）を同じデータから作る。** 画像が読めない人や、検索・コピー・翻訳をしたい人のためです。GitHub での活動は毎日変わるので数値を書かず、図が示す内容だけを書きます。毎日の更新で触るのは図だけです。
+- **`README-text.md` を同じデータから作る。** README.md と同じ内容を、画像なしの Markdown で書いたファイルです。README.md からはリンクしません。GitHub での活動は毎日変わるので数値を書かず、図が示す内容だけを書きます。毎日の更新で触るのは図だけです。
 
 ## 図の版
 
