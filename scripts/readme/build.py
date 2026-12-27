@@ -99,6 +99,14 @@ WORKS = [
 
 PROJECTS = [
     {
+        "id": "utatane",
+        "title": "Utatane",
+        "href": "https://github.com/Soki0909/Utatane",
+        "lang": "Rust",
+        # Utatane の README の冒頭の文から
+        "summary": ["メモリ消費を", "抑えながら", "複数の", "AIコーディング", "エージェントを", "使うための、", "Windows用", "ターミナル", "マルチプレクサ。"],
+    },
+    {
         "id": "shortcut-manager",
         "title": "Shortcut Manager",
         "href": "https://github.com/Soki0909/windows-shortcut-manager",
