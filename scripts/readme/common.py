@@ -167,20 +167,23 @@ class Svg:
         )
 
 
-def picture_set(name: str, alt: str, widths: dict[str, str] | None = None) -> str:
+def picture_set(name: str, alt: str, widths: dict[str, str] | None = None, align: str | None = None) -> str:
     """版ごとの <picture> を隙間なく並べる。使わない版は大きさ 0 の hide.svg に差し替えて消す。
 
     テーマの条件は別の <source> に分ける（GitHub は外観を固定した利用者に対し、
     テーマの条件を含む media を丸ごと書き換えるため）。
+    alt は PC 版（wide）だけに付ける。画像を読めないとき、使わない版は大きさ 0 で文字も出ないため、
+    ほかの版に付けると PC で代わりの文字が見えない。
     """
     out = []
-    for k, t in enumerate(TIERS):
-        a = escape(alt) if k == 0 else ""
+    al = f' align="{align}"' if align else ""
+    for t in TIERS:
+        a = escape(alt) if t.name == "wide" else ""
         w = (widths or {}).get(t.kind, "100%")
         out.append(
             f'<picture><source media="{t.hide_media}" srcset="{REL}/hide.svg" width="0" height="0">'
             f'<source media="(prefers-color-scheme: dark)" srcset="{REL}/{name}-{t.name}-dark.svg">'
-            f'<img src="{REL}/{name}-{t.name}-light.svg" width="{w}" alt="{a}"></picture>'
+            f'<img src="{REL}/{name}-{t.name}-light.svg" width="{w}"{al} alt="{a}"></picture>'
         )
     return "".join(out)
 
