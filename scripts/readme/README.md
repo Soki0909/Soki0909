@@ -1,9 +1,9 @@
 # プロフィール README の作り方
 
-`README.md` と `assets/readme/*.svg` はスクリプトが生成します。直接は編集しません。
+`README.md`・`README-text.md`・`assets/readme/*.svg` はスクリプトが生成します。直接は編集しません。
 
 ```sh
-python scripts/readme/build.py                              # README と図
+python scripts/readme/build.py                              # README.md・README-text.md と図
 GITHUB_TOKEN=$(gh auth token) python scripts/readme/stats.py  # GitHub での活動の図
 ```
 
@@ -24,6 +24,11 @@ GITHUB_TOKEN=$(gh auth token) python scripts/readme/stats.py  # GitHub での活
 - **文字は GitHub と同じ書体の指定で描き**、本文から浮かないようにします。
 - **統計も同じ白黒で描く。** 既製の統計カードは見た目から浮くため、`stats.py` で描きます。
 - **件数は公開分だけ、連続日数と日別の数は非公開分も含める。** 日ごとの数は GitHub が公開・非公開に分けて返さず、プロフィールの草と同じ数になるためです。図の中にも注記します。今日がまだ 0 件でも、昨日まで続いていれば連続は途切れたとみなしません。
+
+- **見出しは本物の見出しタグに入れる。** 冒頭は h1、各節は h2 です。GitHub が h1・h2 の下に罫線を引くので、図には見出しの罫線を描きません（二重になるため）。GitHub の目次は画像の alt を見ないので、画面にも読み上げにも出ない `<rp>` に見出しの文字を入れて、目次の名前にします。
+- **alt は PC 版（wide）の画像にだけ付ける。** 使わない版は大きさ 0 で、画像が読めないときも代わりの文字が出ません。ほかの版は `alt=""` にして、読み上げの重複を避けます。
+- **カーソルは、ひとことを打ち終えてから出す。** 先に出すと、まだ文字のない文末にカーソルだけが浮くためです。
+- **`README-text.md` を同じデータから作る。** README.md と同じ内容を、画像なしの Markdown で書いたファイルです。README.md からはリンクしません。GitHub での活動は毎日変わるので数値を書かず、図が示す内容だけを書きます。毎日の更新で触るのは図だけです。
 
 ## 図の版
 
@@ -51,3 +56,4 @@ GITHUB_TOKEN=$(gh auth token) python scripts/readme/stats.py  # GitHub での活
 
 - 2 列にする版では、1 つずつの図を本文欄の 49.9% ずつ、空白を挟まずに並べます。列の間の空きは各図の SVG の中に持たせ、左右の端を見出しの罫線にそろえます。
 - 同じ行の 2 枚は、高い方に高さをそろえます。
+- 個人開発が奇数のときは、最後の 1 つを 2 列の版でも幅いっぱいの 1 行にします。

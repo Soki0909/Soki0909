@@ -1,4 +1,4 @@
-"""プロフィール README の図（SVG）と README.md を生成する。
+"""プロフィール README の図（SVG）と README.md、README-text.md を生成する。
 
     python scripts/readme/build.py
 
@@ -99,6 +99,14 @@ WORKS = [
 
 PROJECTS = [
     {
+        "id": "utatane",
+        "title": "Utatane",
+        "href": "https://github.com/Soki0909/Utatane",
+        "lang": "Rust",
+        # 9me.dev の紹介文と同じ
+        "summary": ["待っている", "AIエージェントを", "休眠させて", "メモリを", "空ける、", "Windows用の", "ターミナル。"],
+    },
+    {
         "id": "shortcut-manager",
         "title": "Shortcut Manager",
         "href": "https://github.com/Soki0909/windows-shortcut-manager",
@@ -150,6 +158,17 @@ SKILLS = [
     ("AI・画像", ["MediaPipe", "OpenCV", "Gemini API", "EfficientSAM"]),
     ("ハードウェア", ["Raspberry Pi", "ESP32", "Arduino", "LEGO EV3"]),
 ]
+
+# 節の見出し：（見出し, アイコン, 添える文）
+HEADS = {
+    "works": ("ハッカソン作品", "trophy", ["すべての作品で", "README・仕様書を", "執筆"]),
+    "projects": ("個人開発", "box", None),
+    "skills": ("技術スタック", "grid", None),
+    "stats": ("GitHub での活動", "github", None),
+}
+
+# GitHub での活動の図が示すもの（数値は毎日変わるので、文には書かない）
+STATS_ITEMS = "連続コントリビューション、過去1年のコントリビューション・コミット・プルリクエスト、公開リポジトリ、直近31日の日別の数"
 
 # 外部リンクのアイコン（形は 9me.dev のアイコンと同じ）
 PORTFOLIO = "https://9me.dev/home"
@@ -274,20 +293,21 @@ def hero(tier: Tier, theme: Theme) -> tuple[str, float]:
     svg.add(logo_group(theme, 0, 18, logo_s, animate=svg.css))
     svg.text(0, aff_y, AFFILIATION, size=aff_size, weight=600)
 
-    # ひとこと：1 文字ずつ打ち出し、最後にカーソルが点滅する。
+    # ひとこと：1 文字ずつ打ち出し、打ち終わったら文末でカーソルが点滅する（それまでカーソルは隠す）。
     # 文字は最初から場所を取っているので（opacity）、動きを止めたときは全文がそのまま見える
     size = tier.base + 1
     lines = wrap(INTRO, size, limit - 24)
     t, per = 1.6, 0.06
     svg.css.append("@keyframes chin { from { opacity: 0; } to { opacity: 1; } } .ch { animation: chin 0.04s linear both; }"
-                   " @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }"
-                   " .cur { animation: blink 1.1s step-end infinite; }")
+                   " @keyframes curin { from { opacity: 0; } }"
+                   " @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }")
     for k, line in enumerate(lines):
         spans = []
         for ch in line:
             spans.append(f'<tspan class="ch" style="animation-delay:{f(t)}s">{escape(ch)}</tspan>')
             t += per
         if k == len(lines) - 1:
+            svg.css.append(f".cur {{ animation: curin 0.04s linear {f(t)}s both, blink 1.1s step-end {f(t)}s infinite; }}")
             spans.append(f'<tspan class="cur" dx="2" fill="{theme.fg}">▍</tspan>')
         svg.add(f'<text x="0" y="{f(intro_y + k * 26)}" font-size="{f(size)}">{"".join(spans)}</text>')
 
@@ -316,7 +336,7 @@ def hero(tier: Tier, theme: Theme) -> tuple[str, float]:
     svg.add(f'<g transform="translate({f(g_x - gx0 * gs)} {f(g_y - gy0 * gs)}) scale({f(gs)})"><g class="float">'
             f'<g fill="{theme.fg}" fill-rule="evenodd">{"".join(gp)}</g>{shine}</g></g>')
 
-    h = intro_y + 26 * (len(lines) - 1) + 14
+    h = intro_y + 26 * (len(lines) - 1) + 10
     return svg.render(h, f"kume — {AFFILIATION}。{''.join(INTRO)}"), h
 
 
@@ -408,27 +428,26 @@ def head_icon(svg: Svg, kind: str, x: float, y: float, s: float) -> None:
 
 
 def heading(tier: Tier, theme: Theme, title: str, icon_kind: str, note: list[str] | None) -> tuple[str, float]:
+    """節の見出し。README では h2 の中に置く。下の罫線は GitHub が h2 に付けるので、図には描かない。"""
     svg = Svg(tier, theme)
     size = tier.heading
-    base = 44 + size
+    base = 36 + size
     head_icon(svg, icon_kind, 0, base - size * 0.5 - 10, 20)
     svg.text(30, base, title, size=size, weight=700)
-    rule = base + 12
+    bottom = base + 8
     alt = title
     if note:
         text = "".join(note)
         alt += f"（{text}）"
         if tier.kind == "narrow":
             # 狭い幅では見出しの下に置く
-            svg.hline(rule, strong=True)
             lines = wrap(note, tier.base, tier.width)
             for k, line in enumerate(lines):
-                svg.text(0, rule + 26 + k * 24, line, color=theme.muted)
-            h = rule + 26 + 24 * (len(lines) - 1) + 12
+                svg.text(0, base + 29 + k * 24, line, color=theme.muted)
+            h = base + 29 + 24 * (len(lines) - 1) + 8
             return svg.render(h, alt), h
         svg.text(tier.width, base - 2, text, color=theme.muted, anchor="end")
-    svg.hline(rule, strong=True)
-    return svg.render(rule + 1, alt), rule + 1
+    return svg.render(bottom, alt), bottom
 
 
 # ---------------------------------------------------------------------------
@@ -529,8 +548,9 @@ def work_card(tier: Tier, theme: Theme, w: dict, height: float | None = None, co
 # ---------------------------------------------------------------------------
 
 
-def project_card(tier: Tier, theme: Theme, p: dict, height: float | None = None, col: int = 0) -> tuple[str, float]:
-    full, cw = card_frame(tier, col, None, ROW_GUTTER)
+def project_card(tier: Tier, theme: Theme, p: dict, height: float | None = None, col: int = 0,
+                 ncol: int | None = None) -> tuple[str, float]:
+    full, cw = card_frame(tier, col, ncol, ROW_GUTTER)
     svg = Svg(tier, theme, width=full)
     size = tier.base
     lh = size * 1.6
@@ -547,7 +567,7 @@ def project_card(tier: Tier, theme: Theme, p: dict, height: float | None = None,
     bottom = y - lh + size * 0.45 + 18
     h = max(bottom, height or 0)
     svg.hline(h - 1, 0, cw)
-    shift(svg, tier, col, None, ROW_GUTTER)
+    shift(svg, tier, col, ncol, ROW_GUTTER)
     return svg.render(h, f"{p['title']}（{p['lang']}）：{''.join(p['summary'])}"), h
 
 
@@ -561,7 +581,7 @@ def skills(tier: Tier, theme: Theme) -> tuple[str, float]:
     W = tier.width
     size = tier.base
     tag_h = size + 14
-    y = 18
+    y = 8
     stacked = tier.kind == "narrow"
     col = 0 if stacked else (130 if tier.kind == "wide" else 118)
     for k, (cat, items) in enumerate(SKILLS):
@@ -592,6 +612,56 @@ def skills(tier: Tier, theme: Theme) -> tuple[str, float]:
 # ---------------------------------------------------------------------------
 # README の組み立て
 # ---------------------------------------------------------------------------
+
+
+def head_tag(level: int, name: str, title: str, alt: str) -> str:
+    """図の見出しを、本物の見出しタグに入れる。
+
+    GitHub の目次は alt を見ないので、図だけの見出しは名前が空になる。画面にも読み上げにも出ない <rp> に
+    同じ見出しの文字を入れて、目次の名前にする。読み上げは図の alt が受け持つ。
+    """
+    return f"<h{level}><rp>{escape(title)}</rp>{picture_set(name, alt, align='absbottom')}</h{level}>"
+
+
+def text_readme() -> str:
+    """README-text.md。README.md と同じ内容を、画像なしの Markdown で同じデータから書く。
+
+    GitHub の活動は毎日変わるので数値を書かず、図が示すものと見られる場所を書く（毎日の更新は図だけでよい）。
+    """
+    out = [
+        "<!-- このファイルは scripts/readme/build.py が生成する。直接編集しない。 -->",
+        "",
+        "# kume",
+        "",
+        AFFILIATION,
+        "",
+        "".join(INTRO),
+        "",
+        "リンク：" + " / ".join(f"[{label}]({url})" for _, label, url, _ in SOCIAL),
+        "",
+        f"**[ポートフォリオ 9me.dev]({PORTFOLIO})**：{''.join(PORTFOLIO_NOTE)}",
+        "",
+        f"## {HEADS['works'][0]}",
+        "",
+        "".join(HEADS["works"][2]),
+        "",
+        *(f"- **[{w['title']}]({w['href']})**：{''.join(w['summary'])}（受賞：{''.join(w['prize'])}）" for w in WORKS),
+        "",
+        f"## {HEADS['projects'][0]}",
+        "",
+        *(f"- **[{p['title'].replace('_', chr(92) + '_')}]({p['href']})**（{p['lang']}）：{''.join(p['summary'])}" for p in PROJECTS),
+        "",
+        f"## {HEADS['skills'][0]}",
+        "",
+        *(f"- {c}：{'、'.join(i)}" for c, i in SKILLS),
+        "",
+        f"## {HEADS['stats'][0]}",
+        "",
+        f"[README.md](README.md) の図に、{STATS_ITEMS}を載せています。図は毎日更新されます。"
+        "日ごとの活動は[プロフィール](https://github.com/Soki0909)の草でも見られます。",
+        "",
+    ]
+    return "\n".join(out)
 
 
 def build() -> None:
@@ -629,13 +699,14 @@ def build() -> None:
 
     emit("hero", hero)
     emit("portfolio", banner)
-    emit("head-works", heading, "ハッカソン作品", "trophy", ["すべての作品で", "README・仕様書を", "執筆"])
+    for key, args in HEADS.items():
+        emit(f"head-{key}", heading, *args)
     emit_cards("work", work_card, WORKS, WORK_COLUMNS)
-    emit("head-projects", heading, "個人開発", "box", None)
-    emit_cards("project", project_card, PROJECTS)
-    emit("head-skills", heading, "技術スタック", "grid", None)
+    emit_cards("project", project_card, PROJECTS[:len(PROJECTS) - len(PROJECTS) % 2])
+    if len(PROJECTS) % 2:  # 最後に 1 つ余るときは、2 列の版でも幅いっぱいの 1 行にする（右半分が欠けて見えないように）
+        last = PROJECTS[-1]
+        emit(f"project-{last['id']}", project_card, last, None, 0, 1)
     emit("skills", skills)
-    emit("head-stats", heading, "GitHub での活動", "github", None)
     check()
 
     half = {"narrow": "100%", "mid": f"{CARD_RATIO * 100:g}%", "wide": f"{CARD_RATIO * 100:g}%"}
@@ -645,36 +716,49 @@ def build() -> None:
 
     work_w = {k: ("100%" if n == 1 else half[k]) for k, n in WORK_COLUMNS.items()}
 
+    def project_w(k: int) -> dict[str, str]:
+        alone = len(PROJECTS) % 2 and k == len(PROJECTS) - 1
+        return {kind: "100%" for kind in half} if alone else half
+
     icons = "&nbsp;&nbsp;&nbsp;".join(
         f'<a href="{url}"><picture><source media="(prefers-color-scheme: dark)" srcset="{REL}/icon-{slug}-dark.svg">'
         f'<img src="{REL}/icon-{slug}-light.svg" width="{icon_width(path)}" height="{ICON_SIZE}" alt="{escape(label)}"></picture></a>'
         for slug, label, url, path in SOCIAL
     )
-    stats_alt = "GitHub での活動（連続コントリビューション、過去1年のコントリビューション・コミット・プルリクエスト、公開リポジトリ、直近31日の日別の数）"
+    stats_alt = f"GitHub での活動（{STATS_ITEMS}）"
+
+    def head(key: str) -> str:
+        return head_tag(2, f"head-{key}", HEADS[key][0], alts[f"head-{key}"])
+
     parts = [
         "<!-- このファイルは scripts/readme/build.py が生成する。直接編集しない。 -->",
         "",
-        f"<p>{picture_set('hero', alts['hero'])}</p>",
+        head_tag(1, "hero", "kume", alts["hero"]),
         "",
-        f"<p>{icons}</p>",
+        f'<p>{icons}</p>',
         "",
         f'<p><a href="{PORTFOLIO}">{picture_set("portfolio", alts["portfolio"])}</a></p>',
         "",
-        f"<p>{picture_set('head-works', alts['head-works'])}</p>",
+        head("works"),
         "",
         "<p>" + "".join(card(f"work-{w['id']}", w["href"], work_w) for w in WORKS) + "</p>",
         "",
-        f"<p>{picture_set('head-projects', alts['head-projects'])}</p>",
+        head("projects"),
         "",
-        "<p>" + "".join(card(f"project-{p['id']}", p["href"]) for p in PROJECTS) + "</p>",
+        "<p>" + "".join(card(f"project-{p['id']}", p["href"], project_w(k)) for k, p in enumerate(PROJECTS)) + "</p>",
         "",
-        "<p>" + "<br>".join([picture_set("head-skills", alts["head-skills"]), picture_set("skills", alts["skills"])]) + "</p>",
+        head("skills"),
         "",
-        "<p>" + "<br>".join([picture_set("head-stats", alts["head-stats"]), picture_set("stats", stats_alt)]) + "</p>",
+        f"<p>{picture_set('skills', alts['skills'])}</p>",
+        "",
+        head("stats"),
+        "",
+        f"<p>{picture_set('stats', stats_alt)}</p>",
         "",
     ]
     (ROOT / "README.md").write_text("\n".join(parts), encoding="utf-8")
-    print(f"wrote {len(list(OUT.glob('*.svg')))} svg files and README.md")
+    (ROOT / "README-text.md").write_text(text_readme(), encoding="utf-8")
+    print(f"wrote {len(list(OUT.glob('*.svg')))} svg files, README.md and README-text.md")
 
 
 if __name__ == "__main__":

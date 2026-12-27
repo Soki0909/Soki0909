@@ -144,7 +144,7 @@ def render(tier: Tier, theme: Theme, d: dict) -> str:
         ("プルリクエスト", "過去1年・公開分", d["pulls"], ""),
         ("公開リポジトリ", "フォークを除く", d["repos"], ""),
     ]
-    y = 22.0
+    y = 12.0
     if tier.kind == "narrow":
         for label, sub, v, unit in nums:
             svg.text(0, y + big * 0.8, label, color=theme.muted, weight=600)
