@@ -103,8 +103,8 @@ PROJECTS = [
         "title": "Utatane",
         "href": "https://github.com/Soki0909/Utatane",
         "lang": "Rust",
-        # Utatane の README の冒頭の文から
-        "summary": ["メモリ消費を", "抑えながら", "複数の", "AIコーディング", "エージェントを", "使うための、", "Windows用", "ターミナル", "マルチプレクサ。"],
+        # 9me.dev の紹介文と同じ
+        "summary": ["待っている", "AIエージェントを", "休眠させて", "メモリを", "空ける、", "Windows用の", "ターミナル。"],
     },
     {
         "id": "shortcut-manager",
