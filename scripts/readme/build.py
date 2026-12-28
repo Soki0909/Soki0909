@@ -116,7 +116,7 @@ PROJECTS = [
     },
     {
         "id": "mizuhiki-workbench",
-        "title": "水引工房",
+        "title": "ユイゾメ",
         "href": "https://github.com/Soki0909/mizuhiki-workbench",
         "lang": "JavaScript",
         # 9me.dev の紹介文と同じ
