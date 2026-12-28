@@ -124,7 +124,7 @@ PROJECTS = [
     {
         "id": "yokogawa-ai",
         "title": "横川AI",
-        "href": "https://github.com/Soki0909/yokogawa_ai",
+        "href": "https://9me.dev/works/yokogawa-ai",
         "lang": "JavaScript",
         "summary": ["演劇の", "台詞・", "字幕・", "映像・", "効果音を、", "1つの", "操作で", "進める", "劇中システム。"],
     },

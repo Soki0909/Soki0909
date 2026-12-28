@@ -26,7 +26,7 @@
 - **[Utatane](https://github.com/Soki0909/Utatane)**（Rust）：待っているAIエージェントを休眠させてメモリを空ける、Windows用のターミナル。
 - **[github-readme-svg](https://github.com/Soki0909/github-readme-svg)**（JavaScript）：GitHubのREADMEに載せる図をSVGで作り、GitHubでの表示まで確かめるAgent Skill。
 - **[Shortcut Manager](https://github.com/Soki0909/windows-shortcut-manager)**（C#）：Windowsのショートカットキーに、アプリ・Webサイト・Chromeのタブグループを割り当てる。
-- **[横川AI](https://github.com/Soki0909/yokogawa_ai)**（JavaScript）：演劇の台詞・字幕・映像・効果音を、1つの操作で進める劇中システム。
+- **[横川AI](https://9me.dev/works/yokogawa-ai)**（JavaScript）：演劇の台詞・字幕・映像・効果音を、1つの操作で進める劇中システム。
 - **[happy-chicken-ticket-system](https://github.com/Soki0909/happy-chicken-ticket-system)**（JavaScript）：工大祭の屋台で使った、QRコードの整理番号システム。
 - **[portfolio](https://github.com/Soki0909/portfolio)**（TypeScript）：作品と活動を、一覧と時系列でたどれるポートフォリオサイト。
 - **[pdf\_to\_markdown](https://github.com/Soki0909/pdf_to_markdown)**（Python）：PDFをMarkdownに変換するCLIツール。
