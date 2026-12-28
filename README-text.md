@@ -25,7 +25,7 @@
 
 - **[Utatane](https://github.com/Soki0909/Utatane)**（Rust）：待っているAIエージェントを休眠させてメモリを空ける、Windows用のターミナル。
 - **[github-readme-svg](https://github.com/Soki0909/github-readme-svg)**（JavaScript）：GitHubのREADMEに載せる図をSVGで作り、GitHubでの表示まで確かめるAgent Skill。
-- **[ユイゾメ](https://github.com/Soki0909/mizuhiki-workbench)**（JavaScript）：水引を実際に結ぶ前に、結びの色を立体で確かめられるWebアプリ。
+- **[ユイゾメ](https://github.com/Soki0909/yuizome)**（JavaScript）：水引を実際に結ぶ前に、結びの色を立体で確かめられるWebアプリ。
 - **[Shortcut Manager](https://github.com/Soki0909/windows-shortcut-manager)**（C#）：Windowsのショートカットキーに、アプリ・Webサイト・Chromeのタブグループを割り当てる。
 - **[横川AI](https://9me.dev/works/yokogawa-ai)**（JavaScript）：演劇の台詞・字幕・映像・効果音を、1つの操作で進める劇中システム。
 - **[happy-chicken-ticket-system](https://github.com/Soki0909/happy-chicken-ticket-system)**（JavaScript）：工大祭の屋台で使った、QRコードの整理番号システム。

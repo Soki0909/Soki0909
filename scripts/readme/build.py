@@ -115,9 +115,9 @@ PROJECTS = [
         "summary": ["GitHubの", "READMEに", "載せる", "図を", "SVGで", "作り、", "GitHubでの", "表示まで", "確かめる", "Agent Skill。"],
     },
     {
-        "id": "mizuhiki-workbench",
+        "id": "yuizome",
         "title": "ユイゾメ",
-        "href": "https://github.com/Soki0909/mizuhiki-workbench",
+        "href": "https://github.com/Soki0909/yuizome",
         "lang": "JavaScript",
         # 9me.dev の紹介文と同じ
         "summary": ["水引を", "実際に", "結ぶ前に、", "結びの", "色を", "立体で", "確かめられる", "Webアプリ。"],
