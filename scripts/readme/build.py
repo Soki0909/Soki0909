@@ -107,14 +107,6 @@ PROJECTS = [
         "summary": ["待っている", "AIエージェントを", "休眠させて", "メモリを", "空ける、", "Windows用の", "ターミナル。"],
     },
     {
-        "id": "github-readme-svg",
-        "title": "github-readme-svg",
-        "href": "https://github.com/Soki0909/github-readme-svg",
-        "lang": "JavaScript",
-        # 9me.dev の紹介文と同じ
-        "summary": ["GitHubの", "READMEに", "載せる", "図を", "SVGで", "作り、", "GitHubでの", "表示まで", "確かめる", "Agent Skill。"],
-    },
-    {
         "id": "yuizome",
         "title": "ユイゾメ",
         "href": "https://github.com/Soki0909/yuizome",
