@@ -107,6 +107,14 @@ PROJECTS = [
         "summary": ["待っている", "AIエージェントを", "休眠させて", "メモリを", "空ける、", "Windows用の", "ターミナル。"],
     },
     {
+        "id": "draw-readme",
+        "title": "draw-readme",
+        "href": "https://github.com/Soki0909/draw-readme",
+        "lang": "JavaScript",
+        # 9me.dev の紹介文と同じ
+        "summary": ["GitHubの", "READMEを、", "思い描いた", "とおりの", "見た目にする", "Agent Skill。"],
+    },
+    {
         "id": "yuizome",
         "title": "ユイゾメ",
         "href": "https://github.com/Soki0909/yuizome",
